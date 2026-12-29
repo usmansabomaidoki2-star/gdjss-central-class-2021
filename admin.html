@@ -518,16 +518,6 @@ id="rejectedCount"
 </span>
 </div>
 
-<div class="stat">
-💳 Paid
-<span
-class="stat-number"
-id="paidCount"
->
-0
-</span>
-</div>
-
 </div>
 
 
@@ -568,13 +558,6 @@ class="menu-btn"
 data-section="eventSection"
 >
 📅 Events
-</button>
-
-<button
-class="menu-btn"
-data-section="paymentSection"
->
-💳 Payments
 </button>
 
 <button
@@ -773,35 +756,6 @@ id="createEventButton"
 <div id="eventsList">
 Loading...
 </div>
-
-</div>
-
-</div>
-
-
-<!-- PAYMENTS -->
-
-<div
-id="paymentSection"
-class="section hidden"
->
-
-<div class="card">
-
-<h2>💳 Membership Payments</h2>
-
-<p>
-Membership Fee: <b>₦500</b>
-</p>
-
-<p>
-Paid Members:
-<b id="paidCount2">0</b>
-</p>
-
-<p class="empty">
-Payment records will be connected here when the payment table/webhook is added.
-</p>
 
 </div>
 
@@ -1266,20 +1220,6 @@ m => m.status === "rejected"
 ).length;
 
 
-/*
-   Payment status is detected from
-   common payment fields if they exist.
-*/
-
-const paid =
-registrations.filter(
-m =>
-m.payment_status === "paid" ||
-m.payment_status === "success" ||
-m.paid === true
-).length;
-
-
 document.getElementById(
 "totalCount"
 ).textContent =
@@ -1299,16 +1239,6 @@ document.getElementById(
 "rejectedCount"
 ).textContent =
 rejected;
-
-document.getElementById(
-"paidCount"
-).textContent =
-paid;
-
-document.getElementById(
-"paidCount2"
-).textContent =
-paid;
 
 }
 
