@@ -785,6 +785,13 @@ async function logout() {
 
 async function checkSession() {
 
+    /*
+      Always show the public login page first.
+      Never redirect a visitor automatically to the
+      dashboard of an account previously used on this device.
+      Each member must sign in with their own credentials.
+    */
+
     const {
         data,
         error
@@ -792,80 +799,20 @@ async function checkSession() {
 
     if (error) {
         console.error("Session check error:", error);
-        showLogin();
-        return;
     }
 
-    if (!data.session) {
-        showLogin();
-        return;
-    }
+    showLogin();
 
-    hideAllSections();
+    const message = document.getElementById("loginMessage");
 
-    document.getElementById("sessionSection").classList.remove("hidden");
-
-    const message = document.getElementById("sessionMessage");
-
-    message.style.color = "#555";
-
-    message.textContent = "Checking your membership...";
-
-    try {
-
-        const {
-            data: linkedMember,
-            error: linkError
-        } = await db.rpc("link_approved_member_account");
-
-        if (linkError) {
-            throw new Error(linkError.message);
-        }
-
-        if (!linkedMember || linkedMember.success !== true) {
-            throw new Error("Your membership could not be verified.");
-        }
-
-        const {
-            data: account,
-            error: accountError
-        } = await db
-            .from("member_accounts")
-            .select("user_id, registration_id, member_id, is_active, payment_status")
-            .eq("user_id", data.session.user.id)
-            .maybeSingle();
-
-        if (accountError) {
-            throw new Error(accountError.message);
-        }
-
-        if (!account || !account.is_active) {
-            throw new Error(
-                "Your membership is not active or could not be found."
-            );
-        }
-
-        message.style.color = "#16853b";
-
+    if (data && data.session) {
+        message.style.color = "#0b4f9c";
         message.textContent =
-            "Welcome back! Member ID: " + account.member_id;
-
-        setTimeout(function() {
-            window.location.href = MEMBER_DASHBOARD_URL;
-        }, 700);
-
-    } catch (error) {
-
-        console.error("Membership check error:", error);
-
-        message.style.color = "#c62828";
-
-        message.textContent =
-            "Membership verification failed: " + error.message;
-
+            "Welcome to the GDJSS Member Portal. Please log in with your own member email and password, or choose Create New Member Account.";
+    } else {
+        message.textContent = "";
     }
 }
-
 
 /* =========================================
    START APPLICATION
