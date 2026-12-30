@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#092b55"><title>Member Community | GDJSS Central Class of 2021</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#092b55;--blue:#12477e;--gold:#f3c64e;--ink:#17263a;--muted:#637187;--paper:#f3f6fb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;line-height:1.55}
+header{background:linear-gradient(120deg,#071d3c,#12477e);color:#fff;padding:20px 5%}
+.head{max-width:850px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(19px,4vw,27px);margin:0}header p{margin:4px 0;color:#dce8f6;font-size:13px}
+a{color:inherit}.btn,button{border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:750;cursor:pointer;text-decoration:none}.btn{background:#fff;color:var(--navy)}button{background:var(--navy);color:#fff}.btn.alt{background:var(--gold);color:var(--navy)}
+main{width:min(850px,94%);margin:25px auto}.intro,.composer,.post{background:#fff;border:1px solid #e5ebf2;border-radius:15px;padding:20px;margin-bottom:16px;box-shadow:0 7px 22px #16365a0a}
+.intro h2{margin:0;color:var(--navy)}.muted{color:var(--muted);font-size:14px}
+textarea{width:100%;min-height:110px;resize:vertical;border:1px solid #d5dce6;border-radius:10px;padding:13px;font:inherit;margin:8px 0}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.status{font-size:13px;color:var(--muted)}.post-head{display:flex;align-items:center;gap:11px}.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#e8edf4}.author{font-weight:800;color:var(--navy)}.date{font-size:12px;color:var(--muted)}.post-content{white-space:pre-wrap;overflow-wrap:anywhere;margin:15px 0 5px}.empty{text-align:center;color:var(--muted);padding:25px}.danger{background:#a52b35}.error{color:#b42318}
+@media(max-width:520px){.head{align-items:flex-start;flex-direction:column}.intro,.composer,.post{padding:16px}}
+</style>
+</head><body>
+<header><div class="head"><div><h1>GDJSS CENTRAL CLASS OF 2021</h1><p>Members-only community</p></div><a class="btn" href="member-dashboard.html">My Dashboard</a></div></header>
+<main>
+<section class="intro"><h2>👥 Our Class Community</h2><p class="muted">Share updates and keep in touch with your classmates. Only active, approved members can view and publish posts.</p></section>
+<section class="composer"><h3 style="margin:0;color:var(--navy)">Create a post</h3><textarea id="postContent" maxlength="2000" placeholder="Share something with your classmates..."></textarea><div class="actions"><span class="status" id="composerStatus" role="status" aria-live="polite">Please keep posts respectful.</span><button id="publishButton">Publish Post</button></div></section>
+<div id="feed" aria-live="polite"><section class="post empty">Loading community posts...</section></div>
+</main>
+<script>
+"use strict";
+const SUPABASE_URL="https://nfivwaxynfcqumupcttp.supabase.co";
+const SUPABASE_KEY="sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const feed=document.getElementById("feed"), input=document.getElementById("postContent"), button=document.getElementById("publishButton"), status=document.getElementById("composerStatus");
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function date(v){return new Date(v).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});}
+async function start(){
+ const {data:{user},error}=await db.auth.getUser();
+ if(error||!user){location.replace("member-login.html");return;}
+ const {data:membership,error:memberError}=await db.from("member_accounts").select("registration_id,is_active,registrations(status)").eq("user_id",user.id).eq("is_active",true).maybeSingle();
+ if(memberError||!membership||String(membership.registrations?.status||"").toLowerCase()!=="approved"){document.querySelector("main").innerHTML='<section class="intro"><h2>Membership access required</h2><p class="muted">Please sign in with an active, approved member account.</p><a class="btn alt" href="member-dashboard.html">Return to dashboard</a></section>';return;}
+ await loadPosts();
+}
+async function loadPosts(){
+ const {data,error}=await db.from("community_posts").select("id,user_id,author_name,author_photo_url,content,created_at").order("created_at",{ascending:false}).limit(60);
+ if(error){feed.innerHTML='<section class="post error">Unable to load posts: '+esc(error.message)+'</section>';return;}
+ if(!data?.length){feed.innerHTML='<section class="post empty">No posts yet. Be the first to share an update!</section>';return;}
+ feed.innerHTML=data.map(p=>'<article class="post"><div class="post-head"><img class="avatar" src="'+esc(p.author_photo_url||'')+'" alt="" onerror="this.style.display=\'none\'"><div><div class="author">'+esc(p.author_name)+'</div><div class="date">'+esc(date(p.created_at))+'</div></div></div><div class="post-content">'+esc(p.content)+'</div></article>').join("");
+}
+button.addEventListener("click",async()=>{
+ const content=input.value.trim();if(!content){status.textContent="Write something before publishing.";return;}
+ button.disabled=true;button.textContent="Publishing...";status.textContent="";
+ try{
+  const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user)throw authError||new Error("Please sign in again.");
+  const {error}=await db.from("community_posts").insert({user_id:user.id,content});if(error)throw error;
+  input.value="";status.textContent="Your post has been published.";await loadPosts();
+ }catch(e){status.textContent=e.message||"Unable to publish post.";status.className="status error";}
+ finally{button.disabled=false;button.textContent="Publish Post";}
+});
+start();
+</script></body></html>
