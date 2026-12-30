@@ -2,57 +2,101 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#092b55"><title>Member Community | GDJSS Central Class of 2021</title>
+<meta name="theme-color" content="#092b55"><title>Class Community | GDJSS Central Class of 2021</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--navy:#092b55;--blue:#12477e;--gold:#f3c64e;--ink:#17263a;--muted:#637187;--paper:#f3f6fb}
+:root{--navy:#092b55;--gold:#f3c64e;--ink:#17263a;--muted:#637187;--paper:#f3f6fb}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;line-height:1.55}
-header{background:linear-gradient(120deg,#071d3c,#12477e);color:#fff;padding:20px 5%}
-.head{max-width:850px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(19px,4vw,27px);margin:0}header p{margin:4px 0;color:#dce8f6;font-size:13px}
-a{color:inherit}.btn,button{border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:750;cursor:pointer;text-decoration:none}.btn{background:#fff;color:var(--navy)}button{background:var(--navy);color:#fff}.btn.alt{background:var(--gold);color:var(--navy)}
-main{width:min(850px,94%);margin:25px auto}.intro,.composer,.post{background:#fff;border:1px solid #e5ebf2;border-radius:15px;padding:20px;margin-bottom:16px;box-shadow:0 7px 22px #16365a0a}
+header{background:linear-gradient(120deg,#071d3c,#12477e);color:#fff;padding:20px 5%}.head{max-width:850px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(19px,4vw,25px);margin:0}header p{margin:4px 0;color:#dce8f6;font-size:13px}
+a{color:inherit}.nav{display:flex;gap:8px;flex-wrap:wrap}.nav a{color:#fff;text-decoration:none;border:1px solid #ffffff55;border-radius:9px;padding:7px 10px;font-size:13px}
+main{width:min(850px,94%);margin:24px auto 45px}.intro,.composer,.post,.notice{background:#fff;border:1px solid #e5ebf2;border-radius:15px;padding:18px;margin-bottom:16px;box-shadow:0 7px 22px #16365a0a}
 .intro h2{margin:0;color:var(--navy)}.muted{color:var(--muted);font-size:14px}
-textarea{width:100%;min-height:110px;resize:vertical;border:1px solid #d5dce6;border-radius:10px;padding:13px;font:inherit;margin:8px 0}
-.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.status{font-size:13px;color:var(--muted)}.post-head{display:flex;align-items:center;gap:11px}.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#e8edf4}.author{font-weight:800;color:var(--navy)}.date{font-size:12px;color:var(--muted)}.post-content{white-space:pre-wrap;overflow-wrap:anywhere;margin:15px 0 5px}.empty{text-align:center;color:var(--muted);padding:25px}.danger{background:#a52b35}.error{color:#b42318}
-@media(max-width:520px){.head{align-items:flex-start;flex-direction:column}.intro,.composer,.post{padding:16px}}
+textarea{width:100%;min-height:105px;resize:vertical;border:1px solid #d5dce6;border-radius:10px;padding:13px;font:inherit;margin:8px 0}
+input[type=file]{display:block;width:100%;margin:10px 0;color:var(--muted);font-size:13px}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:750;cursor:pointer;background:var(--navy);color:#fff}button:disabled{opacity:.55;cursor:not-allowed}.gold{background:var(--gold);color:var(--navy)}
+.status{font-size:13px;color:var(--muted);margin:10px 0 0}.post-head{display:flex;align-items:center;gap:11px}.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#e8edf4;border:2px solid var(--gold)}.author{font-weight:800;color:var(--navy)}.date{font-size:12px;color:var(--muted)}
+.post-content{white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0}.post-image{display:block;width:100%;max-height:520px;object-fit:contain;background:#f0f2f5;border-radius:11px}.post-foot{display:flex;justify-content:flex-end;margin-top:10px}.delete{background:#fff0f0;color:#a52b35;border:1px solid #f1c7ca;padding:7px 11px;font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:25px}.error{color:#a52b35}
+@media(max-width:520px){.head{align-items:flex-start;flex-direction:column}.intro,.composer,.post{padding:15px}}
 </style>
-</head><body>
-<header><div class="head"><div><h1>GDJSS CENTRAL CLASS OF 2021</h1><p>Members-only community</p></div><a class="btn" href="member-dashboard.html">My Dashboard</a></div></header>
+</head>
+<body>
+<header><div class="head"><div><h1>GDJSS CENTRAL CLASS OF 2021</h1><p>One Class, One Family, One Future.</p></div><nav class="nav"><a href="index.html">Home</a><a href="member-dashboard.html">My Dashboard</a><a href="members.html">Members</a></nav></div></header>
 <main>
-<section class="intro"><h2>👥 Our Class Community</h2><p class="muted">Share updates and keep in touch with your classmates. Only active, approved members can view and publish posts.</p></section>
-<section class="composer"><h3 style="margin:0;color:var(--navy)">Create a post</h3><textarea id="postContent" maxlength="2000" placeholder="Share something with your classmates..."></textarea><div class="actions"><span class="status" id="composerStatus" role="status" aria-live="polite">Please keep posts respectful.</span><button id="publishButton">Publish Post</button></div></section>
-<div id="feed" aria-live="polite"><section class="post empty">Loading community posts...</section></div>
+<section class="intro"><h2>💬 Class Community Wall</h2><p class="muted">Share messages and photos with approved classmates. Please keep every post respectful.</p></section>
+<section class="composer" id="composer" hidden>
+<h3 style="margin:0;color:var(--navy)">Share something with your classmates</h3>
+<form id="postForm"><textarea id="postContent" maxlength="2000" placeholder="Write your message..." required></textarea>
+<input id="postImage" type="file" accept="image/jpeg,image/png,image/webp">
+<div class="actions"><span class="muted">Optional photo · JPG, PNG or WebP · Maximum 5 MB</span><button id="publishButton" type="submit">Publish Post</button></div>
+<p class="status" id="composerStatus" role="status" aria-live="polite">Only active approved members can post.</p></form>
+</section>
+<div class="actions" style="margin:18px 2px 10px"><h3 style="margin:0;color:var(--navy)">Classmates' Posts</h3><button type="button" class="gold" id="refreshButton">Refresh</button></div>
+<div id="feed" aria-live="polite"><section class="notice">Checking member access...</section></div>
 </main>
 <script>
 "use strict";
 const SUPABASE_URL="https://nfivwaxynfcqumupcttp.supabase.co";
 const SUPABASE_KEY="sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const feed=document.getElementById("feed"), input=document.getElementById("postContent"), button=document.getElementById("publishButton"), status=document.getElementById("composerStatus");
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function date(v){return new Date(v).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});}
-async function start(){
- const {data:{user},error}=await db.auth.getUser();
- if(error||!user){location.replace("member-login.html");return;}
- const {data:membership,error:memberError}=await db.from("member_accounts").select("registration_id,is_active,registrations(status)").eq("user_id",user.id).eq("is_active",true).maybeSingle();
- if(memberError||!membership||String(membership.registrations?.status||"").toLowerCase()!=="approved"){document.querySelector("main").innerHTML='<section class="intro"><h2>Membership access required</h2><p class="muted">Please sign in with an active, approved member account.</p><a class="btn alt" href="member-dashboard.html">Return to dashboard</a></section>';return;}
- await loadPosts();
+const feed=document.getElementById("feed"), status=document.getElementById("composerStatus");
+let currentUser=null;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const date=v=>new Date(v).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
+async function checkAccess(){
+ const {data,error}=await db.auth.getUser();
+ if(error||!data.user){location.replace("member-login.html");return false;}
+ currentUser=data.user;
+ const [account,registration]=await Promise.all([
+  db.from("member_accounts").select("is_active").eq("user_id",currentUser.id).maybeSingle(),
+  db.from("registrations").select("full_name,status").eq("user_id",currentUser.id).maybeSingle()
+ ]);
+ if(account.error||registration.error)throw account.error||registration.error;
+ if(!account.data?.is_active||String(registration.data?.status||"").toLowerCase()!=="approved"){
+  feed.innerHTML='<section class="notice">Membership access required. Only active, approved members can view the community wall.</section>';return false;
+ }
+ document.getElementById("composer").hidden=false;return true;
 }
 async function loadPosts(){
- const {data,error}=await db.from("community_posts").select("id,user_id,author_name,author_photo_url,content,created_at").order("created_at",{ascending:false}).limit(60);
- if(error){feed.innerHTML='<section class="post error">Unable to load posts: '+esc(error.message)+'</section>';return;}
- if(!data?.length){feed.innerHTML='<section class="post empty">No posts yet. Be the first to share an update!</section>';return;}
- feed.innerHTML=data.map(p=>'<article class="post"><div class="post-head"><img class="avatar" src="'+esc(p.author_photo_url||'')+'" alt="" onerror="this.style.display=\'none\'"><div><div class="author">'+esc(p.author_name)+'</div><div class="date">'+esc(date(p.created_at))+'</div></div></div><div class="post-content">'+esc(p.content)+'</div></article>').join("");
+ feed.innerHTML='<section class="notice">Loading community posts...</section>';
+ const {data,error}=await db.from("community_posts").select("id,user_id,author_name,author_photo_url,content,image_path,created_at").order("created_at",{ascending:false}).limit(60);
+ if(error)throw error;
+ if(!data?.length){feed.innerHTML='<section class="post empty">No posts yet. Be the first to share a class memory!</section>';return;}
+ const cards=await Promise.all(data.map(async p=>{
+  let image="";
+  if(p.image_path){const signed=await db.storage.from("community-posts").createSignedUrl(p.image_path,3600);if(!signed.error&&signed.data?.signedUrl)image='<img class="post-image" loading="lazy" src="'+esc(signed.data.signedUrl)+'" alt="Photo shared by '+esc(p.author_name)+'">';}
+  const avatar=p.author_photo_url?esc(p.author_photo_url):'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="42" height="42"%3E%3Crect width="100%25" height="100%25" fill="%23e8edf4"/%3E%3C/svg%3E';
+  const remove=p.user_id===currentUser.id?'<div class="post-foot"><button class="delete" data-delete="'+p.id+'" data-image="'+esc(p.image_path||'')+'">Delete my post</button></div>':"";
+  return '<article class="post"><div class="post-head"><img class="avatar" src="'+avatar+'" alt=""><div><div class="author">'+esc(p.author_name)+'</div><div class="date">'+esc(date(p.created_at))+'</div></div></div><div class="post-content">'+esc(p.content)+'</div>'+image+remove+'</article>';
+ }));
+ feed.innerHTML=cards.join("");
 }
-button.addEventListener("click",async()=>{
- const content=input.value.trim();if(!content){status.textContent="Write something before publishing.";return;}
+document.getElementById("postForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const input=document.getElementById("postContent"),fileInput=document.getElementById("postImage"),file=fileInput.files?.[0],button=document.getElementById("publishButton");
+ if(!input.value.trim()){status.textContent="Please write a message.";return;}
+ if(file&&!["image/jpeg","image/png","image/webp"].includes(file.type)){status.textContent="Choose a JPG, PNG or WebP photo.";return;}
+ if(file&&file.size>5*1024*1024){status.textContent="Photo must not exceed 5 MB.";return;}
  button.disabled=true;button.textContent="Publishing...";status.textContent="";
+ let path=null;
  try{
-  const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user)throw authError||new Error("Please sign in again.");
-  const {error}=await db.from("community_posts").insert({user_id:user.id,content});if(error)throw error;
-  input.value="";status.textContent="Your post has been published.";await loadPosts();
- }catch(e){status.textContent=e.message||"Unable to publish post.";status.className="status error";}
+  if(file){const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";path=currentUser.id+"/"+Date.now()+"."+ext;
+   const upload=await db.storage.from("community-posts").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});if(upload.error)throw upload.error;}
+  const {error}=await db.from("community_posts").insert({user_id:currentUser.id,content:input.value.trim(),image_path:path});if(error)throw error;
+  input.value="";fileInput.value="";status.style.color="#116b42";status.textContent="Your post has been published.";await loadPosts();
+ }catch(e){if(path)await db.storage.from("community-posts").remove([path]);status.style.color="#a52b35";status.textContent=e.message||"Unable to publish post.";}
  finally{button.disabled=false;button.textContent="Publish Post";}
 });
-start();
-</script></body></html>
+feed.addEventListener("click",async event=>{
+ const button=event.target.closest("[data-delete]");if(!button)return;
+ if(!confirm("Delete this post permanently?"))return;
+ button.disabled=true;
+ try{const id=Number(button.dataset.delete),path=button.dataset.image;const {error}=await db.from("community_posts").delete().eq("id",id);if(error)throw error;if(path)await db.storage.from("community-posts").remove([path]);await loadPosts();}
+ catch(e){alert(e.message||"Unable to delete post.");button.disabled=false;}
+});
+document.getElementById("refreshButton").addEventListener("click",()=>loadPosts().catch(e=>{feed.innerHTML='<section class="notice error">Unable to load posts: '+esc(e.message)+'</section>';}));
+(async()=>{try{if(await checkAccess())await loadPosts();}catch(e){console.error(e);feed.innerHTML='<section class="notice error">Unable to load the community: '+esc(e.message)+'</section>';}})();
+</script>
+</body>
+</html>
