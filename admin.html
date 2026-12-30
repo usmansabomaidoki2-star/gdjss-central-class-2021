@@ -1407,6 +1407,14 @@ onclick="viewMember(${Number(member.id)})"
 👤 View
 </button>
 
+<button
+type="button"
+class="delete"
+onclick="deleteMember(${Number(member.id)}, ${JSON.stringify(member.full_name || "this member")})"
+>
+🗑 Delete Member
+</button>
+
 `;
 
 
@@ -1697,6 +1705,35 @@ error.message
 
 }
 
+}
+
+
+/* =========================================
+   DELETE MEMBER (ADMIN ONLY)
+========================================= */
+
+async function deleteMember(registrationId, memberName){
+ const label = String(memberName || "this member");
+ const confirmed = confirm(
+  "PERMANENTLY DELETE MEMBER?\n\n" + label +
+  "\n\nThis will remove the registration, member access and linked login account. This action cannot be undone."
+ );
+ if(!confirmed) return;
+
+ try{
+  const result = await db.rpc("admin_delete_gdjss_member", {
+   p_registration_id: registrationId
+  });
+  if(result.error){
+   alert("Member deletion failed: " + result.error.message);
+   return;
+  }
+  alert("Member deleted successfully.");
+  await loadRegistrations();
+ }catch(error){
+  console.error(error);
+  alert("Member deletion failed: " + error.message);
+ }
 }
 
 
