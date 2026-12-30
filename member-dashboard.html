@@ -143,6 +143,19 @@ footer{text-align:center;color:#738096;font-size:13px;padding:25px 15px}
             </section>
 
             <section class="card">
+                <h3>📷 My Profile Photo</h3>
+                <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+                    <img id="profilePhotoPreview" alt="Your profile photo" style="width:112px;height:112px;object-fit:cover;border-radius:50%;border:3px solid var(--gold);background:#edf1f6" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='112'%3E%3Crect width='100%25' height='100%25' fill='%23e8edf4'/%3E%3Ctext x='50%25' y='55%25' text-anchor='middle' font-size='42' fill='%23708095'%3E%3F%3C/text%3E%3C/svg%3E">
+                    <div style="flex:1;min-width:180px">
+                        <p style="color:var(--muted);font-size:13px">Upload a clear JPG, PNG or WebP photo. Maximum size: 5 MB.</p>
+                        <input type="file" id="profilePhotoFile" accept="image/jpeg,image/png,image/webp" style="width:100%;padding:8px 0">
+                        <button class="action" type="button" id="uploadProfilePhotoButton">Upload Profile Photo</button>
+                        <p id="profilePhotoMessage" role="status" aria-live="polite"></p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
                 <h3>✏️ Edit My Profile</h3>
                 <p style="color:var(--muted);font-size:13px">Update your personal contact and location details. Your Member ID, approval status and registered email cannot be changed here.</p>
                 <form id="profileForm">
@@ -427,6 +440,8 @@ async function loadMember() {
         document.getElementById("editState").value = member.state || "";
         document.getElementById("editCity").value = member.city || "";
         document.getElementById("editAddress").value = member.address || "";
+        const profilePhotoPreview = document.getElementById("profilePhotoPreview");
+        profilePhotoPreview.src = member.photo_url || profilePhotoPreview.src;
 
         /* 7. SHOW DASHBOARD */
 
@@ -484,6 +499,54 @@ async function loadMemberUpdates() {
           : '<p class="update-empty">No events available yet.</p>';
     }
 }
+
+/* =========================================
+   MEMBER PROFILE PHOTO
+========================================= */
+document.getElementById("uploadProfilePhotoButton").addEventListener("click", async function() {
+    const button = this;
+    const fileInput = document.getElementById("profilePhotoFile");
+    const message = document.getElementById("profilePhotoMessage");
+    const file = fileInput.files && fileInput.files[0];
+    message.textContent = "";
+    message.style.color = "#b42318";
+    if (!file) { message.textContent = "Please choose a photo first."; return; }
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) { message.textContent = "Only JPG, PNG or WebP images are allowed."; return; }
+    if (file.size > 5 * 1024 * 1024) { message.textContent = "Photo must not exceed 5 MB."; return; }
+    button.disabled = true;
+    button.textContent = "Uploading...";
+    try {
+        const { data: authData, error: authError } = await db.auth.getUser();
+        if (authError || !authData.user) throw authError || new Error("Please sign in again.");
+        const userId = authData.user.id;
+        const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+        const path = userId + "/" + Date.now() + "." + extension;
+        const { error: uploadError } = await db.storage.from("member-photos").upload(path, file, {
+            cacheControl: "3600", upsert: false, contentType: file.type
+        });
+        if (uploadError) throw uploadError;
+        const { data: publicData } = db.storage.from("member-photos").getPublicUrl(path);
+        const photoUrl = publicData.publicUrl;
+        const { error: updateError } = await db.from("registrations")
+            .update({ photo_url: photoUrl })
+            .eq("user_id", userId);
+        if (updateError) {
+            await db.storage.from("member-photos").remove([path]);
+            throw updateError;
+        }
+        document.getElementById("profilePhotoPreview").src = photoUrl;
+        message.textContent = "Profile photo uploaded successfully.";
+        message.style.color = "#116b42";
+        fileInput.value = "";
+    } catch (error) {
+        console.error("Profile photo upload:", error);
+        message.textContent = error.message || "Unable to upload profile photo.";
+    } finally {
+        button.disabled = false;
+        button.textContent = "Upload Profile Photo";
+    }
+});
 
 /* =========================================
    EDIT MEMBER PROFILE
