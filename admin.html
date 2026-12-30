@@ -567,6 +567,8 @@ data-section="idSection"
 🪪 Member IDs
 </button>
 
+<button class="menu-btn" data-section="gallerySection">🖼️ Class Gallery</button>
+
 </div>
 
 
@@ -789,6 +791,21 @@ Loading...
 
 
 </div>
+
+
+<div id="gallerySection" class="section hidden">
+<div class="card">
+<h2>🖼️ Add Class Memory / Photo</h2>
+<p>Upload JPG, PNG or WebP photos (maximum 10 MB). Only approved active members can view published gallery photos.</p>
+<input type="text" id="galleryTitle" placeholder="Photo title" maxlength="120">
+<textarea id="galleryDescription" placeholder="Short description (optional)"></textarea>
+<input type="file" id="galleryFile" accept="image/jpeg,image/png,image/webp">
+<button type="button" class="publish" id="uploadGalleryButton">Upload Photo</button>
+<p id="galleryMessage"></p>
+</div>
+<div class="card"><h2>Gallery Photos</h2><div id="adminGalleryList">Loading...</div></div>
+</div>
+
 
 </div>
 
@@ -1114,6 +1131,8 @@ await loadRegistrations();
 await loadAnnouncements();
 
 await loadEvents();
+
+await loadAdminGallery();
 
 }
 
@@ -2575,6 +2594,70 @@ return escapeHtml(value);
 
 }
 
+
+
+/* =========================================
+   CLASS GALLERY MANAGEMENT
+========================================= */
+document.getElementById("uploadGalleryButton").addEventListener("click", uploadGalleryPhoto);
+
+async function uploadGalleryPhoto(){
+ const title=document.getElementById("galleryTitle").value.trim();
+ const description=document.getElementById("galleryDescription").value.trim();
+ const file=document.getElementById("galleryFile").files[0];
+ const message=document.getElementById("galleryMessage");
+ const button=document.getElementById("uploadGalleryButton");
+ if(!title||!file){message.className="error";message.textContent="Please enter a title and choose a photo.";return;}
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){message.className="error";message.textContent="Use JPG, PNG or WebP images only.";return;}
+ if(file.size>10*1024*1024){message.className="error";message.textContent="Photo must be 10 MB or smaller.";return;}
+ button.disabled=true;message.className="loading";message.textContent="Uploading photo...";
+ const safeName=file.name.toLowerCase().replace(/[^a-z0-9._-]+/g,"-").slice(-90);
+ const path=Date.now()+"-"+crypto.randomUUID()+"-"+safeName;
+ try{
+  const uploaded=await db.storage.from("class-gallery").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+  if(uploaded.error)throw uploaded.error;
+  const saved=await db.from("gallery_photos").insert({title,description:description||null,storage_path:path,published:true,created_by:currentAdmin?.id||null});
+  if(saved.error){await db.storage.from("class-gallery").remove([path]);throw saved.error;}
+  document.getElementById("galleryTitle").value="";
+  document.getElementById("galleryDescription").value="";
+  document.getElementById("galleryFile").value="";
+  message.className="success";message.textContent="Photo uploaded and published.";
+  await loadAdminGallery();
+ }catch(error){console.error(error);message.className="error";message.textContent="Upload failed: "+error.message;}
+ finally{button.disabled=false;}
+}
+
+async function loadAdminGallery(){
+ const box=document.getElementById("adminGalleryList");
+ if(!box)return;
+ box.innerHTML="<p class='loading'>Loading gallery...</p>";
+ const result=await db.from("gallery_photos").select("*").order("created_at",{ascending:false});
+ if(result.error){box.innerHTML="<p class='error'>"+escapeHtml(result.error.message)+"</p>";return;}
+ if(!result.data?.length){box.innerHTML="<p class='empty'>No gallery photos yet.</p>";return;}
+ const cards=await Promise.all(result.data.map(async item=>{
+  const signed=await db.storage.from("class-gallery").createSignedUrl(item.storage_path,3600);
+  const img=signed.data?.signedUrl||"";
+  return "<div class='member'><div class='member-layout'>"+(img?"<img class='photo' src='"+escapeAttribute(img)+"' alt='Gallery photo'>":"")+
+   "<div class='member-details'><h3>"+escapeHtml(item.title)+"</h3><p>"+escapeHtml(item.description||"")+"</p><span class='badge "+(item.published?"badge-published":"badge-hidden")+"'>"+(item.published?"Published":"Hidden")+"</span></div></div>"+
+   "<button type='button' class='unpublish' onclick='toggleGalleryPhoto("+Number(item.id)+","+(!item.published)+")'>"+(item.published?"Hide":"Publish")+"</button>"+
+   "<button type='button' class='delete' onclick='deleteGalleryPhoto("+Number(item.id)+","+JSON.stringify(item.storage_path)+")'>Delete</button></div>";
+ }));
+ box.innerHTML=cards.join("");
+}
+
+async function toggleGalleryPhoto(id,published){
+ const result=await db.from("gallery_photos").update({published}).eq("id",id);
+ if(result.error){alert("Update failed: "+result.error.message);return;}
+ await loadAdminGallery();
+}
+async function deleteGalleryPhoto(id,path){
+ if(!confirm("Delete this gallery photo permanently?"))return;
+ const removed=await db.storage.from("class-gallery").remove([path]);
+ if(removed.error){alert("Photo delete failed: "+removed.error.message);return;}
+ const result=await db.from("gallery_photos").delete().eq("id",id);
+ if(result.error){alert("Record delete failed: "+result.error.message);return;}
+ await loadAdminGallery();
+}
 
 /* =========================================
    CHECK SESSION
