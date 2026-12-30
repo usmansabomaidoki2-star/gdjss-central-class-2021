@@ -406,17 +406,18 @@ async function loadMember() {
     try {
         /* 1. CHECK LOGIN SESSION */
 
+        // Validate the access token with Supabase Auth.
         const {
-            data: sessionData,
+            data: userData,
             error: sessionError
-        } = await db.auth.getSession();
+        } = await db.auth.getUser();
 
         if (sessionError) {
-            showError("Unable to check your login session.", sessionError);
+            window.location.replace("member-login.html");
             return;
         }
 
-        const user = sessionData.session?.user;
+        const user = userData.user;
 
         if (!user) {
             window.location.href = "member-login.html";
