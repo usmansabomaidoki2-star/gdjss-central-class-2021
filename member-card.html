@@ -435,282 +435,71 @@ button:hover{
 
 
 <script>
+"use strict";
+const SUPABASE_URL = "https://nfivwaxynfcqumupcttp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-/* =========================================
-   SUPABASE
-========================================= */
-
-const SUPABASE_URL =
-"https://nfivwaxynfcqumupcttp.supabase.co";
-
-const SUPABASE_KEY =
-"sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7";
-
-
-const db =
-window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
-
-/* =========================================
-   LOAD MEMBER
-========================================= */
-
-async function loadMember(){
-
-    const input =
-        document
-        .getElementById("memberId")
-        .value
-        .trim()
-        .toUpperCase();
-
-
-    const message =
-        document.getElementById("message");
-
-
-    const card =
-        document.getElementById("idCard");
-
-
-    const printButton =
-        document.getElementById("printButton");
-
-
-    const memberPhoto =
-        document.getElementById("memberPhoto");
-
-
-    const noPhoto =
-        document.getElementById("noPhoto");
-
-
-    card.style.display =
-        "none";
-
-
-    printButton.style.display =
-        "none";
-
-
-    memberPhoto.style.display =
-        "none";
-
-
-    noPhoto.style.display =
-        "flex";
-
-
-    /* EMPTY */
-
-    if(!input){
-
-        message.innerHTML =
-        '<div class="not-found">' +
-        'Please enter your Member ID.' +
-        '</div>';
-
-        return;
-    }
-
-
-    /* ONLY 2021 */
-
-    if(
-        !input.startsWith(
-            "GDJSS-2021-"
-        )
-    ){
-
-        message.innerHTML =
-        '<div class="not-found">' +
-        'Invalid Member ID. This portal is for GDJSS Class of 2021.' +
-        '<br><br>' +
-        'Example: GDJSS-2021-0001' +
-        '</div>';
-
-        return;
-    }
-
-
-    message.innerHTML =
-        "Loading member information...";
-
-
-    try{
-
-
-        /* VERIFY MEMBER */
-
-        const {
-            data,
-            error
-        } =
-        await db.rpc(
-            "verify_member",
-            {
-                member_id_input:
-                    input
-            }
-        );
-
-
-        if(error){
-
-            console.error(error);
-
-            message.innerHTML =
-            '<div class="not-found">' +
-            'Unable to load member information.<br>' +
-            error.message +
-            '</div>';
-
+async function loadMember() {
+    const message = document.getElementById("message");
+    const card = document.getElementById("idCard");
+    const printButton = document.getElementById("printButton");
+    const memberPhoto = document.getElementById("memberPhoto");
+    const noPhoto = document.getElementById("noPhoto");
+    card.style.display = "none";
+    printButton.style.display = "none";
+    message.textContent = "Checking your secure member session...";
+    try {
+        const { data: authData, error: authError } = await db.auth.getUser();
+        if (authError || !authData.user) {
+            window.location.replace("member-login.html");
             return;
         }
-
-
-        if(
-            !data ||
-            data.length === 0
-        ){
-
-            message.innerHTML =
-            '<div class="not-found">' +
-            'Member not found or not approved.' +
-            '</div>';
-
-            return;
+        const user = authData.user;
+        const { data: account, error: accountError } = await db
+            .from("member_accounts")
+            .select("registration_id, member_id, is_active")
+            .eq("user_id", user.id)
+            .maybeSingle();
+        if (accountError) throw accountError;
+        if (!account || account.is_active !== true || !account.registration_id) {
+            throw new Error("No active member account is linked to this login.");
         }
-
-
-        const member =
-            data[0];
-
-
-        /* =================================
-           DISPLAY MEMBER
-        ================================= */
-
-
-        document.getElementById(
-            "memberName"
-        ).textContent =
-            member.full_name || "-";
-
-
-        document.getElementById(
-            "cardMemberId"
-        ).textContent =
-            member.member_id || input;
-
-
-        document.getElementById(
-            "memberClass"
-        ).textContent =
-            member.class_section || "-";
-
-
-        document.getElementById(
-            "memberState"
-        ).textContent =
-            member.state || "-";
-
-
-        document.getElementById(
-            "memberCity"
-        ).textContent =
-            member.city || "-";
-
-
-        /* =================================
-           PHOTO
-        ================================= */
-
-
-        if(
-            member.photo_url &&
-            String(
-                member.photo_url
-            ).trim() !== ""
-        ){
-
-            memberPhoto.src =
-                member.photo_url;
-
-            memberPhoto.style.display =
-                "block";
-
-            noPhoto.style.display =
-                "none";
-
-        }else{
-
-            memberPhoto.style.display =
-                "none";
-
-            noPhoto.style.display =
-                "flex";
-
+        const { data: member, error: memberError } = await db
+            .from("registrations")
+            .select("id, user_id, full_name, photo_url, member_id, class_section, state, city, status")
+            .eq("id", account.registration_id)
+            .eq("user_id", user.id)
+            .maybeSingle();
+        if (memberError) throw memberError;
+        if (!member || String(member.status || "").toLowerCase() !== "approved") {
+            throw new Error("Your membership is not approved or cannot be accessed.");
         }
-
-
-        /* =================================
-           SUCCESS
-        ================================= */
-
-        message.innerHTML =
-        '<span class="success">' +
-        '✓ Member verified successfully' +
-        '</span>';
-
-
-        card.style.display =
-            "block";
-
-
-        printButton.style.display =
-            "block";
-
-
-    }catch(error){
-
-        console.error(error);
-
-        message.innerHTML =
-        '<div class="not-found">' +
-        'Error: ' +
-        error.message +
-        '</div>';
-
+        document.getElementById("memberName").textContent = member.full_name || "-";
+        document.getElementById("cardMemberId").textContent = member.member_id || account.member_id || "-";
+        document.getElementById("memberClass").textContent = member.class_section || "-";
+        document.getElementById("memberState").textContent = member.state || "-";
+        document.getElementById("memberCity").textContent = member.city || "-";
+        if (member.photo_url && String(member.photo_url).trim()) {
+            memberPhoto.src = member.photo_url;
+            memberPhoto.style.display = "block";
+            noPhoto.style.display = "none";
+        } else {
+            memberPhoto.removeAttribute("src");
+            memberPhoto.style.display = "none";
+            noPhoto.style.display = "flex";
+        }
+        message.textContent = "✓ Your member ID has been verified.";
+        card.style.display = "block";
+        printButton.style.display = "block";
+    } catch (error) {
+        console.error("Member card access error:", error);
+        message.textContent = error.message || "Unable to load your member ID.";
     }
-
 }
-
-
-/* =========================================
-   ENTER KEY
-========================================= */
-
-document
-.getElementById("memberId")
-.addEventListener(
-    "keydown",
-    function(event){
-
-        if(
-            event.key === "Enter"
-        ){
-
-            loadMember();
-
-        }
-
-    }
-);
-
+document.getElementById("memberId").closest(".search-box").style.display = "none";
+document.getElementById("memberId").disabled = true;
+loadMember();
 </script>
 
 </body>
