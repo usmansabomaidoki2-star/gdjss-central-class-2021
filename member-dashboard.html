@@ -9,195 +9,44 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #f1f5f3;
-    color: #222;
-}
-
-header {
-    background: #0b3d2e;
-    color: white;
-    padding: 22px 15px;
-}
-
-.header-inner {
-    max-width: 1100px;
-    margin: auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-}
-
-header h1 {
-    margin: 0;
-    font-size: 22px;
-}
-
-header p {
-    margin: 5px 0 0;
-    font-size: 13px;
-}
-
-button {
-    cursor: pointer;
-}
-
-.logout {
-    background: #dc3545;
-    border: none;
-    color: white;
-    padding: 10px 15px;
-    border-radius: 7px;
-    font-weight: bold;
-}
-
-.container {
-    width: 95%;
-    max-width: 1100px;
-    margin: 25px auto;
-}
-
-.welcome {
-    background: white;
-    padding: 22px;
-    border-radius: 12px;
-    margin-bottom: 20px;
-    box-shadow: 0 3px 12px rgba(0,0,0,.07);
-}
-
-.welcome h2 {
-    margin-top: 0;
-    color: #0b3d2e;
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-}
-
-.card {
-    background: white;
-    padding: 20px;
-    border-radius: 12px;
-    box-shadow: 0 3px 12px rgba(0,0,0,.07);
-    overflow-wrap: anywhere;
-}
-
-.card h3 {
-    margin-top: 0;
-    color: #0b3d2e;
-}
-
-.profile-row {
-    padding: 11px 0;
-    border-bottom: 1px solid #eee;
-}
-
-.profile-row:last-child {
-    border-bottom: none;
-}
-
-.profile-row strong {
-    display: inline-block;
-    width: 130px;
-}
-
-.member-id {
-    background: #0b3d2e;
-    color: white;
-    text-align: center;
-    padding: 20px 10px;
-    border-radius: 10px;
-}
-
-.member-id small {
-    display: block;
-    margin-bottom: 8px;
-}
-
-.member-id strong {
-    font-size: 23px;
-    overflow-wrap: anywhere;
-}
-
-.status {
-    color: #198754;
-    font-weight: bold;
-}
-
-.action {
-    width: 100%;
-    padding: 13px;
-    border: none;
-    border-radius: 7px;
-    background: #0b3d2e;
-    color: white;
-    font-weight: bold;
-    margin-top: 10px;
-}
-
-.action:hover {
-    background: #07543d;
-}
-
-.secondary {
-    background: #555;
-}
-
-.message {
-    background: white;
-    border-radius: 10px;
-    padding: 25px;
-    margin: 20px 0;
-    overflow-wrap: anywhere;
-}
-
-.error {
-    color: #b42318;
-    font-weight: bold;
-}
-
-.error-details {
-    background: #fff0f0;
-    color: #7a1515;
-    padding: 15px;
-    border-radius: 8px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: 13px;
-}
-
-footer {
-    text-align: center;
-    color: #777;
-    font-size: 13px;
-    padding: 30px 15px;
-}
-
-@media(max-width:700px) {
-    .header-inner {
-        flex-direction: column;
-        text-align: center;
-    }
-
-    .grid {
-        grid-template-columns: 1fr;
-    }
-
-    .profile-row strong {
-        display: block;
-        width: auto;
-        margin-bottom: 4px;
-    }
-}
+:root{--navy:#092b55;--blue:#12477e;--gold:#f3c64e;--ink:#17263a;--muted:#637187;--paper:#f3f6fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55}
+header{background:linear-gradient(120deg,#071d3c,#12477e);color:#fff;padding:22px 18px;box-shadow:0 5px 20px #092b5520}
+.header-inner{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:15px}
+header h1{margin:0;font-size:clamp(18px,3vw,24px);letter-spacing:.3px}
+header p{margin:5px 0 0;color:#dce8f6;font-size:13px}
+button{cursor:pointer}
+.logout{background:#fff;color:#a52b35;border:0;padding:11px 17px;border-radius:9px;font-weight:800}
+.container{width:min(1100px,94%);margin:28px auto 45px}
+.welcome{position:relative;overflow:hidden;background:linear-gradient(120deg,#fff,#f9f4e6);border:1px solid #eee1bd;padding:25px;border-radius:17px;margin-bottom:20px;box-shadow:0 8px 25px #16365a0b}
+.welcome:after{content:"🎓";position:absolute;right:25px;top:10px;font-size:54px;opacity:.13}
+.welcome h2{margin:0 0 6px;color:var(--navy);font-size:clamp(22px,4vw,30px)}
+.welcome p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{background:#fff;padding:21px;border:1px solid #e5ebf2;border-radius:15px;box-shadow:0 8px 25px #16365a0a;overflow-wrap:anywhere;min-width:0}
+.card h3{margin:0 0 17px;color:var(--navy);font-size:18px}
+.member-id{background:linear-gradient(130deg,#071d3c,#155184);color:#fff;text-align:center;padding:23px 12px;border-radius:12px;border:1px solid #f3c64e}
+.member-id small{display:block;margin-bottom:8px;color:#f7d77f;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+.member-id strong{font-size:clamp(20px,4vw,27px);overflow-wrap:anywhere}
+.profile-row{padding:11px 0;border-bottom:1px solid #edf0f4}
+.profile-row:last-child{border-bottom:none}
+.profile-row strong{display:inline-block;width:130px;color:#46566d}
+.status{display:inline-block;color:#116b42;background:#e5f5ec;padding:4px 10px;border-radius:30px;font-size:13px;font-weight:800}
+.action{width:100%;padding:13px;border:0;border-radius:9px;background:var(--navy);color:#fff;font-weight:800;margin-top:12px;transition:background .2s,transform .2s}
+.action:hover{background:#155184;transform:translateY(-1px)}
+.secondary{background:#586477}
+.message{background:white;border:1px solid #e5ebf2;border-radius:12px;padding:25px;margin:20px 0;overflow-wrap:anywhere}
+.error{color:#b42318;font-weight:bold}
+.error-details{background:#fff0f0;color:#7a1515;padding:15px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.update-item{padding:13px 0;border-top:1px solid #edf0f4}
+.update-item:first-child{border-top:0;padding-top:0}
+.update-item h4{margin:0 0 5px;color:var(--navy)}
+.update-item p{margin:4px 0;color:var(--muted);font-size:14px}
+.update-meta{color:#97700e!important;font-size:12px!important;font-weight:800}
+.update-empty{color:var(--muted);font-size:14px}
+footer{text-align:center;color:#738096;font-size:13px;padding:25px 15px}
+@media(max-width:700px){.header-inner{flex-direction:row;align-items:center}.grid{grid-template-columns:1fr}.profile-row strong{display:block;width:auto;margin-bottom:3px}.welcome{padding:21px}.welcome:after{right:12px;font-size:40px}}
 </style>
 </head>
 
@@ -319,18 +168,12 @@ footer {
 
             <section class="card">
                 <h3>📢 Announcements</h3>
-                <p>No announcements yet.</p>
-                <button class="action" onclick="showComingSoon()">
-                    View Announcements
-                </button>
+                <div id="memberAnnouncements" class="update-list"><p class="update-empty">Loading announcements...</p></div>
             </section>
 
             <section class="card">
                 <h3>📅 Events</h3>
-                <p>No events available yet.</p>
-                <button class="action" onclick="showComingSoon()">
-                    View Events
-                </button>
+                <div id="memberEvents" class="update-list"><p class="update-empty">Loading events...</p></div>
             </section>
 
         </div>
@@ -562,12 +405,55 @@ async function loadMember() {
         loading.style.display = "none";
         errorBox.style.display = "none";
         dashboard.style.display = "block";
+        await loadMemberUpdates();
 
     } catch (error) {
         showError(
             "An unexpected error occurred while loading your dashboard.",
             error
         );
+    }
+}
+
+
+/* =========================================
+   MEMBER ANNOUNCEMENTS & EVENTS
+========================================= */
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[ch]));
+}
+function displayDate(value) {
+    if (!value) return "Date to be announced";
+    const date = new Date(value + (String(value).length === 10 ? "T00:00:00" : ""));
+    return Number.isNaN(date.getTime()) ? escapeHtml(value) :
+        date.toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
+}
+async function loadMemberUpdates() {
+    const announcementBox = document.getElementById("memberAnnouncements");
+    const eventBox = document.getElementById("memberEvents");
+    const [announcements, events] = await Promise.all([
+        db.from("announcements").select("title,message,created_at")
+          .eq("published",true).order("created_at",{ascending:false}).limit(5),
+        db.from("events").select("title,event_date,event_time,venue,description")
+          .order("event_date",{ascending:true,nullsFirst:false}).limit(5)
+    ]);
+    if (announcements.error) {
+        announcementBox.innerHTML = '<p class="update-empty">Announcements are temporarily unavailable.</p>';
+        console.error("Member announcements:",announcements.error);
+    } else {
+        announcementBox.innerHTML = announcements.data?.length
+          ? announcements.data.map(item => '<article class="update-item"><h4>'+escapeHtml(item.title)+'</h4><p>'+escapeHtml(item.message)+'</p><p class="update-meta">'+displayDate(item.created_at)+'</p></article>').join("")
+          : '<p class="update-empty">No announcements yet.</p>';
+    }
+    if (events.error) {
+        eventBox.innerHTML = '<p class="update-empty">Events are temporarily unavailable.</p>';
+        console.error("Member events:",events.error);
+    } else {
+        eventBox.innerHTML = events.data?.length
+          ? events.data.map(item => '<article class="update-item"><h4>'+escapeHtml(item.title)+'</h4><p class="update-meta">📅 '+displayDate(item.event_date)+' · '+escapeHtml(item.event_time || "Time to be announced")+'</p><p>📍 '+escapeHtml(item.venue || "Venue to be announced")+'</p><p>'+escapeHtml(item.description || "")+'</p></article>').join("")
+          : '<p class="update-empty">No events available yet.</p>';
     }
 }
 
