@@ -143,6 +143,27 @@ footer{text-align:center;color:#738096;font-size:13px;padding:25px 15px}
             </section>
 
             <section class="card">
+                <h3>✏️ Edit My Profile</h3>
+                <p style="color:var(--muted);font-size:13px">Update your personal contact and location details. Your Member ID, approval status and registered email cannot be changed here.</p>
+                <form id="profileForm">
+                    <label for="editFullName">Full Name</label>
+                    <input id="editFullName" required maxlength="120" autocomplete="name">
+                    <label for="editPhone">Phone</label>
+                    <input id="editPhone" required maxlength="40" autocomplete="tel">
+                    <label for="editOccupation">Occupation</label>
+                    <input id="editOccupation" maxlength="120">
+                    <label for="editState">State</label>
+                    <input id="editState" required maxlength="100">
+                    <label for="editCity">City</label>
+                    <input id="editCity" required maxlength="100">
+                    <label for="editAddress">Address</label>
+                    <textarea id="editAddress" rows="3" maxlength="300" style="width:100%;padding:11px;border:1px solid #d5dce6;border-radius:8px;font:inherit"></textarea>
+                    <button class="action" id="saveProfileButton" type="submit">Save Profile Changes</button>
+                    <p id="profileMessage" role="status" aria-live="polite"></p>
+                </form>
+            </section>
+
+            <section class="card">
                 <h3>📍 Location & Class</h3>
 
                 <div class="profile-row">
@@ -400,6 +421,13 @@ async function loadMember() {
         document.getElementById("classSection").textContent =
             member.class_section || "-";
 
+        document.getElementById("editFullName").value = member.full_name || "";
+        document.getElementById("editPhone").value = member.phone || "";
+        document.getElementById("editOccupation").value = member.occupation || "";
+        document.getElementById("editState").value = member.state || "";
+        document.getElementById("editCity").value = member.city || "";
+        document.getElementById("editAddress").value = member.address || "";
+
         /* 7. SHOW DASHBOARD */
 
         loading.style.display = "none";
@@ -456,6 +484,48 @@ async function loadMemberUpdates() {
           : '<p class="update-empty">No events available yet.</p>';
     }
 }
+
+/* =========================================
+   EDIT MEMBER PROFILE
+========================================= */
+document.getElementById("profileForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const button = document.getElementById("saveProfileButton");
+    const message = document.getElementById("profileMessage");
+    button.disabled = true;
+    button.textContent = "Saving...";
+    message.textContent = "";
+    message.className = "";
+    try {
+        const { data, error } = await db.rpc("update_gdjss_member_profile", {
+            p_full_name: document.getElementById("editFullName").value.trim(),
+            p_phone: document.getElementById("editPhone").value.trim(),
+            p_occupation: document.getElementById("editOccupation").value.trim(),
+            p_state: document.getElementById("editState").value.trim(),
+            p_city: document.getElementById("editCity").value.trim(),
+            p_address: document.getElementById("editAddress").value.trim()
+        });
+        if (error) throw error;
+        if (!data || data.success !== true) throw new Error("Profile update was not confirmed.");
+        message.textContent = "Profile updated successfully.";
+        message.style.color = "#116b42";
+        document.getElementById("welcomeName").textContent =
+            "Welcome, " + document.getElementById("editFullName").value.trim();
+        document.getElementById("fullName").textContent = document.getElementById("editFullName").value.trim();
+        document.getElementById("phone").textContent = document.getElementById("editPhone").value.trim();
+        document.getElementById("occupation").textContent = document.getElementById("editOccupation").value.trim() || "-";
+        document.getElementById("state").textContent = document.getElementById("editState").value.trim();
+        document.getElementById("city").textContent = document.getElementById("editCity").value.trim();
+        document.getElementById("address").textContent = document.getElementById("editAddress").value.trim() || "-";
+    } catch (error) {
+        console.error("Profile update:", error);
+        message.textContent = error.message || "Unable to save profile changes.";
+        message.style.color = "#b42318";
+    } finally {
+        button.disabled = false;
+        button.textContent = "Save Profile Changes";
+    }
+});
 
 /* =========================================
    ID CARD
