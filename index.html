@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#092b55">
   <title>GDJSS Central Class of 2021 | One Class, One Family</title>
   <meta name="description" content="The official online home of GDJSS Central Class of 2021 Association. Connect, stay informed and keep our class united.">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root{--navy:#092b55;--blue:#12477e;--gold:#f3c64e;--ink:#17263a;--muted:#637187;--paper:#f4f7fb;--white:#fff}
     *{box-sizing:border-box}
@@ -44,6 +45,17 @@
     .feature-icon{width:48px;height:48px;display:grid;place-items:center;background:#edf3fa;border-radius:14px;font-size:23px}
     .feature h3{color:var(--navy);margin:16px 0 6px;font-size:18px}
     .feature p{color:var(--muted);margin:0;font-size:14px}
+
+    .updates{margin-top:58px}
+    .updates-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .update-panel{background:#fff;border:1px solid #e5ebf2;border-radius:16px;padding:22px;box-shadow:0 9px 28px #16365a0a;min-width:0}
+    .update-panel h3{color:var(--navy);margin:0 0 14px}
+    .update-item{padding:14px 0;border-top:1px solid #edf0f4}
+    .update-item:first-child{border-top:0;padding-top:0}
+    .update-item h4{margin:0 0 5px;color:var(--navy);font-size:16px}
+    .update-item p{margin:5px 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+    .update-meta{font-size:12px!important;color:#9a7419!important;font-weight:700}
+    .update-muted{color:var(--muted);font-size:14px}
     .join{margin-top:48px;background:linear-gradient(110deg,#fff,#f8f3e5);border:1px solid #eee2c3;border-radius:18px;padding:30px;display:flex;align-items:center;justify-content:space-between;gap:20px}
     .join h2{color:var(--navy);margin:0 0 5px}
     .join p{color:var(--muted);margin:0}
@@ -102,6 +114,25 @@
       </div>
     </section>
 
+
+    <section class="updates" id="updates">
+      <div class="section-heading">
+        <span>What's happening</span>
+        <h2>News & Upcoming Events</h2>
+        <p>Stay up to date with official class announcements and activities.</p>
+      </div>
+      <div class="updates-grid">
+        <article class="update-panel">
+          <h3>📢 Class Announcements</h3>
+          <div id="publicAnnouncements" class="update-list"><p class="update-muted">Loading announcements...</p></div>
+        </article>
+        <article class="update-panel">
+          <h3>📅 Upcoming Events</h3>
+          <div id="publicEvents" class="update-list"><p class="update-muted">Loading events...</p></div>
+        </article>
+      </div>
+    </section>
+
     <section class="join" aria-label="Join the association">
       <div>
         <h2>Are you part of the Class of 2021?</h2>
@@ -116,5 +147,47 @@
     One Class, One Family, One Future.<br>
     © 2026 GDJSS Central Class of 2021 Association. All rights reserved.
   </footer>
+
+<script>
+(() => {
+  const SUPABASE_URL = "https://nfivwaxynfcqumupcttp.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7";
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[ch]));
+  const dateText = value => {
+    if (!value) return "Date to be announced";
+    const d = new Date(value + (String(value).length === 10 ? "T00:00:00" : ""));
+    return Number.isNaN(d.getTime()) ? safe(value) : d.toLocaleDateString(undefined, {year:"numeric",month:"long",day:"numeric"});
+  };
+  async function loadPublicUpdates() {
+    const announcementsBox = document.getElementById("publicAnnouncements");
+    const eventsBox = document.getElementById("publicEvents");
+    try {
+      const [announcements, events] = await Promise.all([
+        client.from("announcements").select("title,message,created_at").eq("published", true).order("created_at", {ascending:false}).limit(5),
+        client.from("events").select("title,event_date,event_time,venue,description").gte("event_date", new Date().toISOString().slice(0,10)).order("event_date", {ascending:true}).limit(5)
+      ]);
+      if (announcements.error) throw announcements.error;
+      if (events.error) throw events.error;
+      announcementsBox.innerHTML = announcements.data?.length
+        ? announcements.data.map(item => '<div class="update-item"><h4>'+safe(item.title)+'</h4><p>'+safe(item.message)+'</p><p class="update-meta">'+dateText(item.created_at)+'</p></div>').join("")
+        : '<p class="update-muted">No announcements yet. Please check back soon.</p>';
+      eventsBox.innerHTML = events.data?.length
+        ? events.data.map(item => '<div class="update-item"><h4>'+safe(item.title)+'</h4><p class="update-meta">📅 '+dateText(item.event_date)+' · ⏰ '+safe(item.event_time || "Time to be announced")+'</p><p>📍 '+safe(item.venue || "Venue to be announced")+'</p><p>'+safe(item.description || "")+'</p></div>').join("")
+        : '<p class="update-muted">No upcoming events have been announced yet.</p>';
+    } catch (error) {
+      console.error("Public updates could not load:", error);
+      announcementsBox.innerHTML = '<p class="update-muted">Announcements are temporarily unavailable.</p>';
+      eventsBox.innerHTML = '<p class="update-muted">Events are temporarily unavailable.</p>';
+    }
+  }
+  loadPublicUpdates();
+})();
+</script>
+
 </body>
 </html>
