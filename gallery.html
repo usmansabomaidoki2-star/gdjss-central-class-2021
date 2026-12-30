@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#092b55">
+<title>GDJSS Class Memories & Gallery</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#092b55;--gold:#f3c64e;--ink:#172b45;--muted:#68778c}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:linear-gradient(120deg,#061b38,#124b7e);color:#fff;padding:22px 6%}
+header a{color:white;text-decoration:none;font-size:14px}.hero{max-width:1050px;margin:22px auto 0;padding:0 20px 18px}
+h1{font-size:clamp(27px,5vw,40px);margin:10px 0;color:#fff}.hero p{color:#d9e6f4;line-height:1.6;margin:0}
+main{max-width:1050px;margin:auto;padding:28px 20px 60px}
+.notice{background:white;border:1px solid #e3eaf2;border-radius:14px;padding:20px;color:var(--muted);line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:17px}
+.photo-card{background:white;border:1px solid #e3eaf2;border-radius:15px;overflow:hidden;box-shadow:0 8px 24px #12345a0b}
+.photo-card img{width:100%;height:220px;object-fit:cover;display:block;background:#e8edf3}
+.details{padding:15px}.details h2{font-size:17px;color:var(--navy);margin:0 0 7px}.details p{font-size:13px;line-height:1.55;color:var(--muted);margin:0}
+.date{font-size:11px!important;color:#96700d!important;font-weight:700;margin-top:10px!important}
+footer{text-align:center;color:#7a8798;font-size:12px;padding:22px}
+</style></head>
+<body>
+<header><a href="index.html">← Back to Home</a><div class="hero"><div style="color:#f3c64e;font-size:12px;font-weight:800;letter-spacing:2px">OUR SHARED HISTORY</div><h1>Class Memories & Gallery</h1><p>Relive our school days, friendships and special moments from GDJSS Central Class of 2021.</p></div></header>
+<main><div id="status" class="notice">Checking your member access...</div><div id="gallery" class="grid" hidden></div></main>
+<footer>GDJSS CENTRAL CLASS OF 2021 · One Class, One Family, One Future.</footer>
+<script>
+const db=window.supabase.createClient("https://nfivwaxynfcqumupcttp.supabase.co","sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7");
+const statusBox=document.getElementById("status"),gallery=document.getElementById("gallery");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function init(){
+ try{
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError||!user){location.replace("member-login.html");return;}
+  const {data,error}=await db.from("gallery_photos").select("id,title,description,storage_path,created_at").eq("published",true).order("created_at",{ascending:false});
+  if(error)throw error;
+  if(!data?.length){statusBox.textContent="The class gallery is ready. No photos have been published yet.";return;}
+  const cards=await Promise.all(data.map(async p=>{
+   const {data:signed,error:signedError}=await db.storage.from("class-gallery").createSignedUrl(p.storage_path,1800);
+   if(signedError||!signed?.signedUrl)return "";
+   const date=new Date(p.created_at).toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
+   return '<article class="photo-card"><img src="'+esc(signed.signedUrl)+'" alt="'+esc(p.title)+'" loading="lazy"><div class="details"><h2>'+esc(p.title)+'</h2><p>'+esc(p.description||"")+'</p><p class="date">'+esc(date)+'</p></div></article>';
+  }));
+  const visible=cards.filter(Boolean);
+  statusBox.hidden=true;gallery.hidden=false;
+  gallery.innerHTML=visible.length?visible.join(""):'<div class="notice">Gallery images are temporarily unavailable. Please try again later.</div>';
+ }catch(error){console.error(error);statusBox.textContent="Unable to load the gallery. Please sign in with an active approved member account and try again.";}
+}
+init();
+</script></body></html>
