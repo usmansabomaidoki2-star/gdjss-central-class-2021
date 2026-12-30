@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#092b55">
+<title>GDJSS Members Directory</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#092b55;--gold:#f3c64e;--ink:#172b45;--muted:#68778c}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:linear-gradient(120deg,#061b38,#124b7e);color:white;padding:25px 6%}
+header a{color:#fff;text-decoration:none;font-size:14px}
+.hero{max-width:1050px;margin:25px auto 0;padding:0 20px 18px}
+h1{font-size:clamp(27px,5vw,40px);margin:10px 0;color:white}
+.hero p{margin:0;color:#d9e6f4;line-height:1.6}
+main{max-width:1050px;margin:auto;padding:28px 20px 60px}
+.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+#search{flex:1;min-width:220px;padding:14px 15px;border:1px solid #d5deea;border-radius:11px;font-size:15px;background:white}
+.count{font-size:13px;color:var(--muted);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:16px}
+.card{background:white;border:1px solid #e3eaf2;border-radius:16px;padding:20px;text-align:center;box-shadow:0 8px 24px #12345a0b}
+.avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);background:#eaf0f7}
+.initial{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;margin:auto;background:#eaf0f7;border:3px solid var(--gold);font-size:25px;font-weight:800;color:var(--navy)}
+.card h2{font-size:17px;color:var(--navy);margin:12px 0 5px}
+.card p{margin:4px 0;color:var(--muted);font-size:13px}
+.memberid{display:inline-block;margin-top:10px;background:#fff6d9;color:#72530b;padding:6px 10px;border-radius:30px;font-size:12px;font-weight:800}
+.notice{background:white;border:1px solid #e3eaf2;border-radius:14px;padding:20px;color:var(--muted);line-height:1.6}
+footer{text-align:center;color:#7a8798;font-size:12px;padding:22px}
+</style>
+</head>
+<body>
+<header><a href="index.html">← Back to Home</a><div class="hero"><div style="color:#f3c64e;font-size:12px;font-weight:800;letter-spacing:2px">OUR CLASS FAMILY</div><h1>GDJSS Members Directory</h1><p>Find and connect with approved members of the Central Class of 2021.</p></div></header>
+<main>
+<div id="status" class="notice">Checking your member access...</div>
+<div id="directory" class="hidden">
+<div class="toolbar"><input id="search" type="search" placeholder="Search by name, Member ID, class or city..." aria-label="Search members"><span class="count" id="count"></span></div>
+<div class="grid" id="members"></div>
+</div>
+</main>
+<footer>GDJSS CENTRAL CLASS OF 2021 · One Class, One Family, One Future.</footer>
+<script>
+const SUPABASE_URL="https://nfivwaxynfcqumupcttp.supabase.co";
+const SUPABASE_KEY="sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const statusBox=document.getElementById("status");
+const directory=document.getElementById("directory");
+const membersBox=document.getElementById("members");
+const search=document.getElementById("search");
+let allMembers=[];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(){
+ const q=search.value.trim().toLowerCase();
+ const list=allMembers.filter(m=>[m.full_name,m.member_id,m.class_section,m.city].some(v=>String(v||"").toLowerCase().includes(q)));
+ document.getElementById("count").textContent=list.length+" member"+(list.length===1?"":"s");
+ membersBox.innerHTML=list.length?list.map(m=>{
+  const name=esc(m.full_name||"GDJSS Member");
+  const avatar=m.photo_url?'<img class="avatar" src="'+esc(m.photo_url)+'" alt="Member photo" loading="lazy" referrerpolicy="no-referrer">':'<div class="initial">'+esc((m.full_name||"G").trim().charAt(0).toUpperCase())+'</div>';
+  return '<article class="card">'+avatar+'<h2>'+name+'</h2><p>'+esc(m.class_section||"GDJSS Central Class of 2021")+'</p><p>'+esc(m.city||"")+'</p><span class="memberid">'+esc(m.member_id||"Member")+'</span></article>';
+ }).join(""):'<div class="notice">No matching members found.</div>';
+}
+async function init(){
+ try{
+  const {data:{user},error}=await db.auth.getUser();
+  if(error||!user){location.replace("member-login.html");return;}
+  const {data,error:directoryError}=await db.rpc("get_gdjss_member_directory");
+  if(directoryError)throw directoryError;
+  allMembers=data||[];
+  statusBox.classList.add("hidden");
+  directory.classList.remove("hidden");
+  render();
+ }catch(error){
+  console.error("Directory error:",error);
+  statusBox.textContent="The member directory could not be loaded. Please sign in with an active approved member account and try again.";
+ }
+}
+search.addEventListener("input",render);
+init();
+</script>
+</body>
+</html>
