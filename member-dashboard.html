@@ -200,6 +200,12 @@ footer{text-align:center;color:#738096;font-size:13px;padding:25px 15px}
                 </div>
             </section>
 
+            <section class="card" id="notificationsCard">
+                <h3>🔔 Notifications <span id="notificationCount" style="display:inline-block;background:#f3c64e;color:#092b55;border-radius:20px;padding:2px 9px;font-size:12px">0</span></h3>
+                <div id="memberNotifications" class="update-list"><p class="update-empty">Loading notifications...</p></div>
+                <button class="action secondary" type="button" onclick="loadNotifications()">Refresh Notifications</button>
+            </section>
+
             <section class="card">
                 <h3>📢 Announcements</h3>
                 <div id="memberAnnouncements" class="update-list"><p class="update-empty">Loading announcements...</p></div>
@@ -454,6 +460,7 @@ async function loadMember() {
         errorBox.style.display = "none";
         dashboard.style.display = "block";
         await loadMemberUpdates();
+        await loadNotifications();
 
     } catch (error) {
         showError(
@@ -464,6 +471,44 @@ async function loadMember() {
 }
 
 
+/* =========================================
+   MEMBER NOTIFICATIONS
+========================================= */
+async function loadNotifications() {
+    const box = document.getElementById("memberNotifications");
+    const count = document.getElementById("notificationCount");
+    if (!box) return;
+    const { data, error } = await db.from("member_notifications")
+        .select("id,title,body,target_url,is_read,created_at")
+        .order("created_at", { ascending:false }).limit(20);
+    if (error) {
+        box.innerHTML = '<p class="update-empty">Notifications are temporarily unavailable.</p>';
+        console.error("Notification load error:", error);
+        return;
+    }
+    const items = data || [];
+    const unread = items.filter(item => !item.is_read).length;
+    count.textContent = String(unread);
+    if (!items.length) {
+        box.innerHTML = '<p class="update-empty">You have no notifications yet.</p>';
+        return;
+    }
+    box.innerHTML = items.map(item => {
+        const safeUrl = ["community.html","member-dashboard.html"].includes(item.target_url) ? item.target_url : "member-dashboard.html";
+        return '<article class="update-item" style="' + (item.is_read ? '' : 'background:#fffaf0;padding:10px;border-radius:8px;') + '">' +
+            '<h4>' + escapeHtml(item.title) + (item.is_read ? '' : ' <span style="color:#97700e;font-size:11px">NEW</span>') + '</h4>' +
+            '<p>' + escapeHtml(item.body) + '</p>' +
+            '<p class="update-meta">' + displayDate(item.created_at) + '</p>' +
+            '<a href="' + safeUrl + '" data-notification-id="' + Number(item.id) + '" class="notification-open" style="color:#12477e;font-weight:800">Open</a>' +
+            '</article>';
+    }).join("");
+    box.querySelectorAll(".notification-open").forEach(link => {
+        link.addEventListener("click", async event => {
+            const id = Number(event.currentTarget.dataset.notificationId);
+            await db.from("member_notifications").update({is_read:true}).eq("id",id);
+        });
+    });
+}
 /* =========================================
    MEMBER ANNOUNCEMENTS & EVENTS
 ========================================= */
