@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#092b55">
+<title>Private Messages | GDJSS Central Class of 2021</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#092b55;--blue:#12477e;--gold:#f3c64e;--ink:#17263a;--muted:#637187;--paper:#f3f6fb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,Arial}
+header{background:linear-gradient(120deg,#071d3c,#12477e);color:#fff;padding:20px 5%}.head{max-width:900px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:clamp(20px,4vw,27px);margin:0}header p{margin:4px 0;color:#dce8f6}
+.back{background:#fff;color:var(--navy);padding:9px 13px;border-radius:9px;text-decoration:none;font-weight:800}
+.wrap{max-width:900px;width:94%;margin:24px auto 45px}.intro,.panel{background:#fff;border:1px solid #e4eaf1;border-radius:15px;padding:19px;margin-bottom:16px;box-shadow:0 6px 22px #16365a09}.intro{background:linear-gradient(120deg,#fff,#faf4e4);border-color:#eee1bd}.intro h2{margin:0;color:var(--navy)}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-weight:750;margin:8px 0 5px}select,textarea{width:100%;padding:12px;border:1px solid #ccd5e1;border-radius:9px;font:inherit;background:#fff}button{border:0;border-radius:9px;padding:11px 15px;background:var(--navy);color:#fff;font-weight:800;cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px}.contacts{max-height:560px;overflow:auto}.contact{display:block;width:100%;text-align:left;background:#f1f5fa;color:var(--ink);margin:6px 0;border:1px solid transparent}.contact.active{border-color:var(--gold);background:#fff8e5}.contact small{display:block;color:var(--muted);font-weight:500}.messages{height:420px;overflow:auto;background:#f5f7fa;border:1px solid #e6ebf1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px}.bubble{max-width:85%;padding:10px 12px;border-radius:13px;background:#fff;border:1px solid #e2e8f0;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:#e7f0fb;border-color:#cbdcf0}.bubble time{display:block;font-size:11px;color:var(--muted);margin-top:4px}.composer{display:flex;gap:8px;margin-top:10px;align-items:flex-end}.composer textarea{min-height:48px;max-height:130px;resize:vertical;flex:1}.empty,.notice{padding:14px;border-radius:10px;background:#f4f6f9;color:var(--muted)}.error{color:#a51f2b;background:#fff0f0}.success{color:#12643c}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.contacts{max-height:190px}.messages{height:360px}.composer{align-items:stretch;flex-direction:column}.composer button{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><h1>GDJSS CENTRAL CLASS OF 2021</h1><p>Private Member Messages</p></div><a class="back" href="member-dashboard.html">← Member Account</a></div></header>
+<main class="wrap">
+<section class="intro"><h2>💬 Private Messaging</h2><p class="muted">Send a private message to another approved class member. Only you and the recipient can view the conversation.</p><div id="status" class="muted">Checking your membership...</div></section>
+<div id="errorBox" class="notice error" hidden></div>
+<div id="messaging" class="layout" hidden>
+<section class="panel"><h3 style="margin:0;color:var(--navy)">Classmates</h3><p class="muted">Choose an approved member to open your private conversation.</p><input id="contactSearch" type="search" placeholder="Search classmates..." style="width:100%;padding:10px;border:1px solid #ccd5e1;border-radius:8px"><div id="contacts" class="contacts"></div></section>
+<section class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h3 id="conversationTitle" style="margin:0;color:var(--navy)">Select a classmate</h3><p id="conversationSub" class="muted">Your messages are private.</p></div><button id="refreshButton" type="button">Refresh</button></div>
+<div id="messageList" class="messages"><div class="empty">Choose a classmate to view messages.</div></div>
+<form id="sendForm" class="composer"><textarea id="messageInput" maxlength="4000" placeholder="Write a private message..." required disabled></textarea><button id="sendButton" disabled>Send Message</button></form><p id="feedback" class="muted" role="status" aria-live="polite"></p>
+</section></div>
+</main>
+<script>
+"use strict";
+const db=window.supabase.createClient("https://nfivwaxynfcqumupcttp.supabase.co","sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7");
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let currentUser=null, member=null, contacts=[], selected=null, channel=null;
+function showError(message){$("errorBox").hidden=false;$("errorBox").textContent=message;}
+function formatTime(value){return new Date(value).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
+async function init(){
+ const {data:{user},error}=await db.auth.getUser();
+ if(error||!user){location.replace("member-login.html");return;}
+ currentUser=user;
+ const {data:account,error:ae}=await db.from("member_accounts").select("registration_id,is_active").eq("user_id",user.id).maybeSingle();
+ if(ae||!account||!account.is_active)throw ae||new Error("An active approved member account is required.");
+ const {data:m,error:me}=await db.from("registrations").select("id,user_id,full_name,member_id,status").eq("id",account.registration_id).maybeSingle();
+ if(me||!m||m.user_id!==user.id||String(m.status).toLowerCase()!=="approved")throw me||new Error("Your membership is not approved.");
+ member=m;
+ const {data:list,error:le}=await db.rpc("get_gdjss_message_recipients");
+ if(le)throw le;
+ contacts=list||[];
+ $("status").textContent="Signed in as "+member.full_name+" · Approved member";
+ $("messaging").hidden=false;
+ renderContacts();
+ await refreshUnread();
+ channel=db.channel("gdjss-private-messages-"+user.id).on("postgres_changes",{event:"*",schema:"public",table:"gdjss_private_messages",filter:"recipient_id=eq."+user.id},()=>{refreshUnread();if(selected)loadConversation();}).subscribe();
+}
+function renderContacts(){
+ const query=$("contactSearch").value.trim().toLowerCase();
+ const list=contacts.filter(c=>(c.full_name+" "+(c.member_id||"")).toLowerCase().includes(query));
+ $("contacts").innerHTML=list.length?list.map(c=>'<button type="button" class="contact '+(selected?.user_id===c.user_id?"active":"")+'" data-user="'+c.user_id+'">'+esc(c.full_name)+'<small>'+esc(c.member_id||"Approved member")+'</small></button>').join(""):'<div class="empty">No matching classmates.</div>';
+ $("contacts").querySelectorAll("[data-user]").forEach(b=>b.onclick=()=>selectContact(contacts.find(c=>c.user_id===b.dataset.user)));
+}
+async function selectContact(c){selected=c;renderContacts();$("conversationTitle").textContent=c.full_name;$("conversationSub").textContent=c.member_id||"Approved class member";$("messageInput").disabled=false;$("sendButton").disabled=false;await loadConversation();}
+async function refreshUnread(){const {count,error}=await db.from("gdjss_private_messages").select("id",{count:"exact",head:true}).eq("recipient_id",currentUser.id).is("read_at",null);if(!error)$("status").textContent="Signed in as "+member.full_name+" · "+(count||0)+" unread message(s)";}
+async function loadConversation(){
+ if(!selected)return;
+ const {data,error}=await db.from("gdjss_private_messages").select("id,sender_id,recipient_id,message,read_at,created_at").or("and(sender_id.eq."+currentUser.id+",recipient_id.eq."+selected.user_id+"),and(sender_id.eq."+selected.user_id+",recipient_id.eq."+currentUser.id+")").order("created_at",{ascending:true}).limit(300);
+ if(error){$("messageList").innerHTML='<div class="notice error">Unable to load this conversation: '+esc(error.message)+'</div>';return;}
+ if(!data.length){$("messageList").innerHTML='<div class="empty">No messages yet. Start the conversation.</div>';}
+ else{$("messageList").innerHTML=data.map(m=>'<div class="bubble '+(m.sender_id===currentUser.id?"mine":"")+'">'+esc(m.message)+'<time>'+formatTime(m.created_at)+(m.sender_id===currentUser.id?(m.read_at?" · Read":" · Sent"):"")+'</time></div>').join("");}
+ $("messageList").scrollTop=$("messageList").scrollHeight;
+ const unread=data.filter(m=>m.recipient_id===currentUser.id&&!m.read_at).map(m=>m.id);
+ if(unread.length){const {error:ue}=await db.from("gdjss_private_messages").update({read_at:new Date().toISOString()}).in("id",unread);if(!ue)refreshUnread();}
+}
+$("contactSearch").addEventListener("input",renderContacts);
+$("refreshButton").addEventListener("click",()=>{loadConversation();refreshUnread();});
+$("sendForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!selected)return;
+ const message=$("messageInput").value.trim();if(!message)return;
+ $("sendButton").disabled=true;$("feedback").textContent="Sending...";
+ const {error}=await db.from("gdjss_private_messages").insert({sender_id:currentUser.id,recipient_id:selected.user_id,message});
+ $("sendButton").disabled=false;
+ if(error){$("feedback").textContent="Message not sent: "+error.message;return;}
+ $("messageInput").value="";$("feedback").textContent="Message sent.";
+ await loadConversation();await refreshUnread();
+});
+window.addEventListener("beforeunload",()=>{if(channel)db.removeChannel(channel);});
+init().catch(e=>{console.error(e);showError(e.message||"Unable to open private messages.");$("status").textContent="Membership check failed.";});
+</script>
+</body></html>
