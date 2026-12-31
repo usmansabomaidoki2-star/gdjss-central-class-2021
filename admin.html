@@ -2579,9 +2579,28 @@ document.getElementById(
 ).value = "";
 
 
+const eventPushTitle = "New Class Event: " + title;
+const eventPushMessage = [
+  eventDate ? "Date: " + eventDate : "",
+  eventTime ? "Time: " + eventTime : "",
+  venue ? "Venue: " + venue : "",
+  description || ""
+].filter(Boolean).join(" | ").slice(0,180);
+const eventPushResult = await sendAnnouncementPush(
+  eventPushTitle,
+  eventPushMessage || "A new GDJSS class event has been added. Open your member dashboard for details."
+);
+let eventStatus = "Event added successfully.";
+if(eventPushResult.error){
+  eventStatus += " Phone notification could not be sent: " + eventPushResult.error;
+}else if(Number(eventPushResult.sent || 0) > 0){
+  eventStatus += " Event notification sent to " + eventPushResult.sent + " device(s).";
+}else{
+  eventStatus += " No members have enabled phone notifications yet.";
+}
 showBoxMessage(
 "eventMessageBox",
-"Event added successfully.",
+eventStatus,
 "success"
 );
 
