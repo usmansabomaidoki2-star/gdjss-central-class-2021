@@ -78,10 +78,13 @@ $("sendForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!selected)return;
  const message=$("messageInput").value.trim();if(!message)return;
  $("sendButton").disabled=true;$("feedback").textContent="Sending...";
- const {error}=await db.from("gdjss_private_messages").insert({sender_id:currentUser.id,recipient_id:selected.user_id,message});
+ const {data:sentMessage,error}=await db.from("gdjss_private_messages").insert({sender_id:currentUser.id,recipient_id:selected.user_id,message}).select("id").single();
  $("sendButton").disabled=false;
  if(error){$("feedback").textContent="Message not sent: "+error.message;return;}
  $("messageInput").value="";$("feedback").textContent="Message sent.";
+ // Push delivery is best-effort; the database notification remains available if push is disabled.
+ const {error:pushError}=await db.functions.invoke("gdjss-push",{body:{action:"send_message",message_id:sentMessage.id}});
+ if(pushError)console.warn("Phone push could not be delivered:",pushError);
  await loadConversation();await refreshUnread();
 });
 window.addEventListener("beforeunload",()=>{if(channel)db.removeChannel(channel);});
