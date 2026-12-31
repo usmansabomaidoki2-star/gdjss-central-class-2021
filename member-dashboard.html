@@ -211,6 +211,7 @@ footer{text-align:center;color:#738096;font-size:13px;padding:25px 15px}
                 <p style="color:var(--muted);font-size:14px">Receive private-message notifications even when the website is not open. On iPhone, add this website to your Home Screen first.</p>
                 <p id="pushNotificationStatus" class="update-empty" role="status" aria-live="polite">Checking notification support...</p>
                 <button class="action" id="pushNotificationButton" type="button">Enable Phone Notifications</button>
+                <button class="action secondary" id="testPushNotificationButton" type="button">Send Test Notification</button>
             </section>
 
             <section class="card">
@@ -567,6 +568,27 @@ async function refreshPushNotificationStatus() {
         console.error("Push status:", error);
     }
 }
+async function sendPushNotificationTest() {
+    const button = document.getElementById("testPushNotificationButton");
+    const status = document.getElementById("pushNotificationStatus");
+    button.disabled = true;
+    button.textContent = "Sending test...";
+    try {
+        const { data, error } = await db.functions.invoke("gdjss-push", {
+            body: { action: "test" }
+        });
+        if (error) throw error;
+        if (!data?.success || !data.sent) throw new Error(data?.error || "No test notification was delivered. Check that notifications are enabled on this device.");
+        status.textContent = "Test notification sent. Check your phone's notification centre.";
+    } catch (error) {
+        status.textContent = error.message || "Unable to send a test notification.";
+    } finally {
+        button.disabled = false;
+        button.textContent = "Send Test Notification";
+    }
+}
+document.getElementById("testPushNotificationButton")?.addEventListener("click", sendPushNotificationTest);
+
 async function managePushNotifications() {
     const button = document.getElementById("pushNotificationButton");
     const status = document.getElementById("pushNotificationStatus");
