@@ -746,9 +746,9 @@ document.getElementById("uploadProfilePhotoButton").addEventListener("click", as
         if (uploadError) throw uploadError;
         const { data: publicData } = db.storage.from("member-photos").getPublicUrl(path);
         const photoUrl = publicData.publicUrl;
-        const { error: updateError } = await db.from("registrations")
-            .update({ photo_url: photoUrl })
-            .eq("user_id", userId);
+        const { error: updateError } = await db.rpc("update_gdjss_member_photo", {
+            p_photo_url: photoUrl
+        });
         if (updateError) {
             await db.storage.from("member-photos").remove([path]);
             throw updateError;
