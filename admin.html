@@ -2937,16 +2937,55 @@ async function loadAdminQuizResults(){
  if(!box)return;
  box.innerHTML="<p class='loading'>Loading quiz results...</p>";
  const result=await db.rpc("get_admin_weekly_quiz_results");
- if(result.error){box.innerHTML="<p class='error'>"+escapeHtml(result.error.message)+"</p>";return;}
- const rows=result.data||[];
- if(!rows.length){box.innerHTML="<p class='empty'>No weekly quiz attempts have been submitted yet.</p>";return;}
- box.innerHTML=rows.map(row=>(
-  "<div class='member'><h3>"+escapeHtml(row.week_start)+" · Rank #"+Number(row.rank)+"</h3>"+
-  "<p><b>"+escapeHtml(row.full_name)+"</b> · "+escapeHtml(row.member_id)+"</p>"+
-  "<p><b>Score:</b> "+Number(row.score)+" / "+Number(row.total_questions)+"</p>"+
-  (row.first_answered_at?"<p><b>First answer:</b> "+escapeHtml(new Date(row.first_answered_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}))+"</p>":"<p><b>First answer:</b> Not recorded</p>")+
-  "<p><b>Submitted:</b> "+escapeHtml(new Date(row.submitted_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}))+"</p></div>"
- )).join("");
+ if(result.error){
+  box.innerHTML="<p class='error'>"+escapeHtml(result.error.message)+"</p>";
+  return;
+ }
+ const rows=Array.isArray(result.data)?result.data:[];
+ if(!rows.length){
+  box.innerHTML="<p class='empty'>No weekly quiz attempts have been submitted yet. The winner will appear here after the first completed challenge.</p>";
+  return;
+ }
+ const weeks=new Map();
+ rows.forEach(row=>{
+  const key=String(row.week_start||"");
+  if(!weeks.has(key))weeks.set(key,[]);
+  weeks.get(key).push(row);
+ });
+ const dateText=value=>{
+  if(!value)return "Not recorded";
+  const date=new Date(value+"T00:00:00");
+  return Number.isNaN(date.getTime())?escapeHtml(value):escapeHtml(date.toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"}));
+ };
+ const timeText=value=>{
+  if(!value)return "Not recorded";
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?"Not recorded":escapeHtml(date.toLocaleString("en-NG",{timeZone:"Africa/Lagos"}));
+ };
+ let html="<div class='member' style='background:#f2fbf5;border:2px solid #198754'><h3>📊 Challenge Summary</h3><p><b>Total completed attempts:</b> "+rows.length+"</p><p><b>Weeks with results:</b> "+weeks.size+"</p><p><b>Weekly prize:</b> ₦1,000 + 2GB data</p><p class='empty'>The dashboard identifies the eligible winner. Admin must confirm and award the prize manually.</p></div>";
+ for(const [week,weekRows] of weeks){
+  weekRows.sort((a,b)=>Number(a.rank)-Number(b.rank));
+  const winner=weekRows.find(row=>Number(row.rank)===1)||weekRows[0];
+  html+="<div class='member' style='border:2px solid #d6a900;background:#fffdf2'>";
+  html+="<h3>🏆 Weekly Winner · "+dateText(week)+"</h3>";
+  html+="<p style='font-size:18px'><b>"+escapeHtml(winner.full_name||"Member")+"</b></p>";
+  html+="<p><b>Member ID:</b> "+escapeHtml(winner.member_id||"—")+"</p>";
+  html+="<p><b>Winning score:</b> "+Number(winner.score||0)+" / "+Number(winner.total_questions||0)+"</p>";
+  html+="<p><b>First answer:</b> "+timeText(winner.first_answered_at)+"</p>";
+  html+="<p><b>Submitted:</b> "+timeText(winner.submitted_at)+"</p>";
+  html+="<p><b>Prize to award:</b> ₦1,000 + 2GB data</p></div>";
+  html+="<div class='member'><h3>📋 Full Results · "+dateText(week)+"</h3>";
+  html+="<p><b>Completed attempts:</b> "+weekRows.length+"</p>";
+  html+=weekRows.map(row=>(
+   "<div style='padding:12px 0;border-bottom:1px solid #eee'>"+
+   "<p><b>Rank #"+Number(row.rank)+" · "+escapeHtml(row.full_name||"Member")+"</b></p>"+
+   "<p>"+escapeHtml(row.member_id||"—")+" · <b>Score:</b> "+Number(row.score||0)+" / "+Number(row.total_questions||0)+"</p>"+
+   "<p><b>First answer:</b> "+timeText(row.first_answered_at)+"</p>"+
+   "<p><b>Submitted:</b> "+timeText(row.submitted_at)+"</p></div>"
+  )).join("");
+  html+="</div>";
+ }
+ box.innerHTML=html;
 }
 document.getElementById("refreshQuizResultsButton").addEventListener("click",loadAdminQuizResults);
 
