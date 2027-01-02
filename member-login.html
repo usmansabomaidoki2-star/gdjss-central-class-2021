@@ -186,6 +186,20 @@ section p{color:var(--muted)}
     </section>
 
 
+    <!-- NEW PASSWORD SECTION -->
+    <section id="newPasswordSection" class="hidden">
+        <h2>Choose a New Password</h2>
+        <p style="font-size:14px;color:#666;line-height:1.6">Enter your new password below. Use at least 8 characters.</p>
+        <form id="newPasswordForm">
+            <label for="newPassword">New Password</label>
+            <input type="password" id="newPassword" minlength="8" autocomplete="new-password" required>
+            <label for="confirmNewPassword">Confirm New Password</label>
+            <input type="password" id="confirmNewPassword" minlength="8" autocomplete="new-password" required>
+            <button type="submit" id="saveNewPasswordButton">Save New Password</button>
+        </form>
+        <div id="newPasswordMessage" class="message" role="status"></div>
+    </section>
+
     <!-- SESSION SECTION -->
 
     <section id="sessionSection" class="hidden">
@@ -251,6 +265,7 @@ function hideAllSections() {
     document.getElementById("forgotSection").classList.add("hidden");
 
     document.getElementById("sessionSection").classList.add("hidden");
+    document.getElementById("newPasswordSection").classList.add("hidden");
 }
 
 
@@ -605,8 +620,7 @@ document.getElementById("forgotForm").addEventListener(
             } = await db.auth.resetPasswordForEmail(
                 email,
                 {
-                    redirectTo: window.location.origin +
-                        window.location.pathname
+                    redirectTo: "https://usmansabomaidoki2-star.github.io/gdjss-central-class-2021/member-login.html"
                 }
             );
 
@@ -637,6 +651,34 @@ document.getElementById("forgotForm").addEventListener(
     }
 );
 
+
+/* =========================================
+   COMPLETE PASSWORD RESET
+========================================= */
+document.getElementById("newPasswordForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const password = document.getElementById("newPassword").value;
+    const confirm = document.getElementById("confirmNewPassword").value;
+    const message = document.getElementById("newPasswordMessage");
+    const button = document.getElementById("saveNewPasswordButton");
+    if (password.length < 8) { message.style.color="#c62828"; message.textContent="Password must contain at least 8 characters."; return; }
+    if (password !== confirm) { message.style.color="#c62828"; message.textContent="Passwords do not match."; return; }
+    button.disabled = true;
+    message.style.color="#555";
+    message.textContent="Updating your password...";
+    try {
+        const { error } = await db.auth.updateUser({ password });
+        if (error) throw error;
+        message.style.color="#16853b";
+        message.textContent="Your password has been changed successfully. You can now log in with your new password.";
+        await db.auth.signOut();
+        document.getElementById("newPasswordForm").reset();
+        setTimeout(showLogin, 1800);
+    } catch(error) {
+        message.style.color="#c62828";
+        message.textContent=error.message || "Could not update password. Please request a new reset email.";
+    } finally { button.disabled=false; }
+});
 
 /* =========================================
    LOGOUT
@@ -682,6 +724,12 @@ async function checkSession() {
         console.error("Session check error:", error);
     }
 
+    const recovery = window.location.hash.includes("type=recovery") || window.location.search.includes("type=recovery");
+    if (recovery && data && data.session) {
+        hideAllSections();
+        document.getElementById("newPasswordSection").classList.remove("hidden");
+        return;
+    }
     showLogin();
 
     const message = document.getElementById("loginMessage");
@@ -708,7 +756,10 @@ checkSession();
 
 db.auth.onAuthStateChange(function(event, session) {
 
-    if (event === "SIGNED_OUT") {
+    if (event === "PASSWORD_RECOVERY") {
+        hideAllSections();
+        document.getElementById("newPasswordSection").classList.remove("hidden");
+    } else if (event === "SIGNED_OUT") {
         showLogin();
     }
 
