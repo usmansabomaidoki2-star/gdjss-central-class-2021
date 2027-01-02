@@ -99,6 +99,19 @@ footer{text-align:center;color:#738096;font-size:13px;padding:25px 15px}
             </div>
         </section>
 
+        <section class="card" id="dailyGameHistoryCard" style="margin:0 0 20px;border:2px solid #f3c64e">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+                <div style="flex:1;min-width:220px">
+                    <p style="margin:0 0 5px;color:#97700e;font-weight:800">🧠 DAILY GAME</p>
+                    <h2 style="margin:0 0 7px;color:var(--navy);font-size:clamp(21px,4vw,27px)">My Daily Game History</h2>
+                    <p style="margin:0;color:var(--muted)">Review your scores from previous days. Your history is private and visible only to you.</p>
+                </div>
+                <a href="daily-game.html" class="action" style="display:block;text-align:center;text-decoration:none;min-width:190px;margin:0">Play Daily Game →</a>
+            </div>
+            <div id="dashboardDailyHistory" style="margin-top:16px"><p class="update-empty">Loading your game history...</p></div>
+            <button class="action secondary" type="button" id="refreshDashboardDailyHistory">Refresh My History</button>
+        </section>
+
         <div class="grid">
 
             <section class="card">
@@ -539,6 +552,7 @@ async function loadMember() {
         errorBox.style.display = "none";
         dashboard.style.display = "block";
         await loadMemberUpdates();
+        await loadDashboardDailyHistory();
         await loadNotifications();
         await refreshPrivateMessageBadge(user.id);
         subscribeDashboardNotifications(user.id);
@@ -552,6 +566,62 @@ async function loadMember() {
     }
 }
 
+
+/* =========================================
+   PRIVATE DAILY GAME HISTORY
+========================================= */
+async function loadDashboardDailyHistory() {
+    const box = document.getElementById("dashboardDailyHistory");
+    if (!box) return;
+    box.innerHTML = '<p class="update-empty">Loading your game history...</p>';
+    const { data, error } = await db.rpc("get_my_daily_game_history");
+    if (error) {
+        box.innerHTML = '<p class="update-empty">Your game history is temporarily unavailable. Please refresh.</p>';
+        console.error("Daily game history:", error);
+        return;
+    }
+    const rows = data || [];
+    if (!rows.length) {
+        box.innerHTML = '<p class="update-empty">You have not completed a Daily Game yet. Your scores will appear here after you play.</p>';
+        return;
+    }
+    const table = document.createElement("table");
+    table.style.width = "100%";
+    table.style.borderCollapse = "collapse";
+    const head = document.createElement("tr");
+    ["Date", "Score", "Submitted"].forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        th.style.cssText = "text-align:left;padding:9px;border-bottom:1px solid #e8edf3;color:var(--muted);font-size:12px";
+        head.append(th);
+    });
+    table.append(head);
+    rows.slice(0, 10).forEach(item => {
+        const tr = document.createElement("tr");
+        const date = new Date(item.game_date + "T00:00:00");
+        const values = [
+            date.toLocaleDateString("en-GB", {day:"2-digit",month:"short",year:"numeric"}),
+            item.score + " / " + item.total_questions,
+            new Date(item.submitted_at).toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"})
+        ];
+        values.forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            td.style.cssText = "padding:9px;border-bottom:1px solid #e8edf3";
+            tr.append(td);
+        });
+        table.append(tr);
+    });
+    box.innerHTML = "";
+    box.append(table);
+    if (rows.length > 10) {
+        const note = document.createElement("p");
+        note.className = "update-empty";
+        note.textContent = "Showing your 10 most recent results. Open Daily Game to view the full history.";
+        box.append(note);
+    }
+}
+document.getElementById("refreshDashboardDailyHistory")?.addEventListener("click", loadDashboardDailyHistory);
 
 /* =========================================
    PHONE PUSH NOTIFICATIONS
