@@ -43,6 +43,11 @@ table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}th,td{t
  <div class="actions"><a class="btn primary" id="loginLink" href="member-login.html">Member Login</a><button class="btn secondary hidden" id="startBtn">Start Challenge</button></div>
  </div>
 </section>
+<section class="panel" id="publicBoard" style="margin-top:18px">
+ <div class="result"><div class="eyebrow">Open to everyone</div><h2>Weekly Public Leaderboard</h2><p>See the leading approved members and their scores. You do not need to log in to view the board.</p></div>
+ <div id="publicLeaderboard">Loading this week's leaderboard...</div>
+ <div class="actions"><button class="btn secondary" type="button" id="refreshBoardBtn">Refresh Leaderboard</button></div>
+</section>
 <section class="panel hidden" id="game">
  <div class="stats"><div class="stat"><span>Question</span><strong id="progress">1 / 1</strong></div><div class="stat"><span>Time left</span><strong id="time">10s</strong></div><div class="stat"><span>Answered</span><strong id="answered">0</strong></div></div>
  <div class="timerbar"><div class="timerfill" id="timerFill"></div></div>
@@ -138,8 +143,33 @@ async function loadLeaderboard(){
  rows.forEach(row=>{const tr=document.createElement("tr");[row.rank,row.full_name,row.score+" / "+row.total_questions].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});table.append(tr);});
  box.innerHTML="";box.append(table);
 }
+async function loadPublicLeaderboard(){
+ const box=$("publicLeaderboard");
+ if(!box)return;
+ box.textContent="Loading this week's leaderboard...";
+ const r=await db.rpc("get_weekly_quiz_leaderboard");
+ if(r.error){box.textContent="Leaderboard unavailable: "+r.error.message;return;}
+ const rows=r.data||[];
+ if(!rows.length){box.textContent="No scores yet this week. Be the first approved member to take part on Sunday!";return;}
+ const table=document.createElement("table");
+ const head=document.createElement("tr");
+ ["Rank","Member","Score"].forEach(t=>{const th=document.createElement("th");th.textContent=t;head.append(th);});
+ table.append(head);
+ rows.forEach(row=>{
+  const tr=document.createElement("tr");
+  const values=[row.rank,row.full_name,row.score+" / "+row.total_questions];
+  values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=i===0?"#"+v:v;tr.append(td);});
+  table.append(tr);
+ });
+ box.innerHTML="";
+ box.append(table);
+}
 $("startBtn").addEventListener("click",beginChallenge);
-(async()=>{try{await refreshState();}catch(e){showGate("Unable to load challenge",e.message,false,false);}})();
+$("refreshBoardBtn").addEventListener("click",loadPublicLeaderboard);
+(async()=>{
+ try{await Promise.all([refreshState(),loadPublicLeaderboard()]);}
+ catch(e){showGate("Unable to load challenge",e.message,false,false);}
+})();
 </script>
 </body>
 </html>
