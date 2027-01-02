@@ -2935,17 +2935,21 @@ async function deleteQuizQuestion(id){
 async function loadAdminQuizResults(){
  const box=document.getElementById("adminQuizResultsList");
  if(!box)return;
- box.innerHTML="<p class='loading'>Loading quiz results...</p>";
- const result=await db.rpc("get_admin_weekly_quiz_results");
- if(result.error){
-  box.innerHTML="<p class='error'>"+escapeHtml(result.error.message)+"</p>";
+ box.innerHTML="<p class='loading'>Loading quiz participation...</p>";
+ const [completedResult,startedResult]=await Promise.all([
+  db.rpc("get_admin_weekly_quiz_results"),
+  db.rpc("get_admin_weekly_quiz_started")
+ ]);
+ if(completedResult.error){
+  box.innerHTML="<p class='error'>"+escapeHtml(completedResult.error.message)+"</p>";
   return;
  }
- const rows=Array.isArray(result.data)?result.data:[];
- if(!rows.length){
-  box.innerHTML="<p class='empty'>No weekly quiz attempts have been submitted yet. The winner will appear here after the first completed challenge.</p>";
+ if(startedResult.error){
+  box.innerHTML="<p class='error'>Could not load started participants: "+escapeHtml(startedResult.error.message)+"</p>";
   return;
  }
+ const rows=Array.isArray(completedResult.data)?completedResult.data:[];
+ const started=Array.isArray(startedResult.data)?startedResult.data:[];
  const weeks=new Map();
  rows.forEach(row=>{
   const key=String(row.week_start||"");
@@ -2962,7 +2966,32 @@ async function loadAdminQuizResults(){
   const date=new Date(value);
   return Number.isNaN(date.getTime())?"Not recorded":escapeHtml(date.toLocaleString("en-NG",{timeZone:"Africa/Lagos"}));
  };
- let html="<div class='member' style='background:#f2fbf5;border:2px solid #198754'><h3>📊 Challenge Summary</h3><p><b>Total completed attempts:</b> "+rows.length+"</p><p><b>Weeks with results:</b> "+weeks.size+"</p><p><b>Weekly prize:</b> ₦1,000 + 2GB data</p><p class='empty'>The dashboard identifies the eligible winner. Admin must confirm and award the prize manually.</p></div>";
+ let html="<div class='member' style='background:#f2fbf5;border:2px solid #198754'><h3>📊 Challenge Summary</h3><p><b>Completed attempts:</b> "+rows.length+"</p><p><b>Started but not completed:</b> "+started.length+"</p><p><b>Weeks with completed results:</b> "+weeks.size+"</p><p><b>Weekly prize:</b> ₦1,000 + 2GB data</p><p class='empty'>The dashboard identifies the eligible winner. Admin must confirm and award the prize manually.</p></div>";
+ if(started.length){
+  const startedWeeks=new Map();
+  started.forEach(row=>{
+   const key=String(row.week_start||"");
+   if(!startedWeeks.has(key))startedWeeks.set(key,[]);
+   startedWeeks.get(key).push(row);
+  });
+  for(const [week,weekRows] of startedWeeks){
+   html+="<div class='member'><h3>⏳ Started · Not Completed · "+dateText(week)+"</h3>";
+   html+="<p>These members recorded their first answer but have no submitted result. Their attempt cannot be restarted.</p>";
+   html+=weekRows.map(row=>(
+    "<div style='padding:12px 0;border-bottom:1px solid #eee'>"+
+    "<p><b>"+escapeHtml(row.full_name||"Member")+"</b></p>"+
+    "<p><b>Member ID:</b> "+escapeHtml(row.member_id||"—")+"</p>"+
+    "<p><b>First answer:</b> "+timeText(row.first_answered_at)+"</p>"+
+    "<span class='badge badge-pending'>Started · Not completed</span></div>"
+   )).join("");
+   html+="</div>";
+  }
+ }else{
+  html+="<div class='member'><h3>⏳ Started but not completed</h3><p class='empty'>No unfinished quiz attempts in the recent eight-week period.</p></div>";
+ }
+ if(!rows.length){
+  html+="<div class='member'><h3>🏆 Completed Results</h3><p class='empty'>No weekly quiz attempts have been submitted yet. The winner will appear here after the first completed challenge.</p></div>";
+ }
  for(const [week,weekRows] of weeks){
   weekRows.sort((a,b)=>Number(a.rank)-Number(b.rank));
   const winner=weekRows.find(row=>Number(row.rank)===1)||weekRows[0];
