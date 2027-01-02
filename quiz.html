@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#092b55">
 <title>GDJSS Quiz Challenge | Class of 2021</title>
 <meta name="description" content="Play the GDJSS Central Class of 2021 timed knowledge quiz.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--navy:#092b55;--blue:#12477e;--gold:#f3c64e;--ink:#17263a;--muted:#637187;--paper:#f4f7fb}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.6}
@@ -54,17 +55,30 @@ h1{color:var(--navy);font-size:clamp(28px,5vw,42px);line-height:1.15;margin:8px 
 <div class="tip">A friendly knowledge game for GDJSS Central Class of 2021.</div>
 </main>
 <script>
-const questions=[
- {q:"What is 25 × 4?",a:["90","100","110","125"],correct:1},
- {q:"What is the capital city of Japan?",a:["Seoul","Beijing","Tokyo","Bangkok"],correct:2},
- {q:"What is 200 − 75?",a:["115","120","125","135"],correct:2},
- {q:"Which organ helps humans hear sounds?",a:["Eye","Ear","Lung","Heart"],correct:1},
- {q:"What is 9 × 9?",a:["72","79","80","81"],correct:3}
-];
+let questions=[];
 let index=0,score=0,remaining=10,timer=null,locked=false;
 const $=id=>document.getElementById(id);
 function isChallengeOpen(){const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));const minute=Number(p.hour)*60+Number(p.minute);return p.weekday==="Sun"&&minute>=20*60+30&&minute<21*60;}
 function updateSchedule(){const open=isChallengeOpen();$("scheduleGate").classList.toggle("hidden",open);$("game").classList.toggle("hidden",!open);if(open){$("scheduleTitle").textContent="The weekly challenge is open!";$("scheduleMessage").textContent="You can play now. The challenge closes automatically at 9:00 PM Nigeria time.";}else{$("scheduleTitle").textContent="Challenge is currently closed";$("scheduleMessage").textContent="Come back on Sunday between 8:30 PM and 9:00 PM Nigeria time. The challenge closes automatically at 9:00 PM.";}}
+
+const SUPABASE_URL="https://nfivwaxynfcqumupcttp.supabase.co";
+const SUPABASE_KEY="sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7";
+const quizDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+async function loadQuizQuestions(){
+ const result=await quizDb.from("quiz_questions").select("id,question_text,option_a,option_b,option_c,option_d,correct_option,sort_order").eq("active",true).order("sort_order",{ascending:true}).order("id",{ascending:true});
+ if(result.error)throw result.error;
+ questions=(result.data||[]).map(q=>({id:q.id,q:q.question_text,a:[q.option_a,q.option_b,q.option_c,q.option_d],correct:Number(q.correct_option)}));
+ if(!questions.length)throw new Error("No active questions have been added by the administrator yet.");
+}
+async function beginChallenge(){
+ if(!isChallengeOpen()){updateSchedule();return;}
+ const button=$("startBtn");
+ button.disabled=true;button.textContent="Loading questions...";
+ try{await loadQuizQuestions();startGame();}
+ catch(error){$("scheduleTitle").textContent="Quiz unavailable";$("scheduleMessage").textContent=error.message; $("scheduleGate").classList.remove("hidden");$("game").classList.add("hidden");}
+ finally{button.disabled=false;button.textContent="Start Challenge";}
+}
+
 function renderStats(){$("progress").textContent=(index+1)+" / "+questions.length;$("score").textContent=score;$("time").textContent=remaining+"s";$("timerFill").style.width=(remaining*10)+"%"}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function startTimer(){stopTimer();remaining=10;renderStats();timer=setInterval(()=>{remaining=Math.max(0,remaining-0.1);$("time").textContent=Math.ceil(remaining)+"s";$("timerFill").style.width=(remaining*10)+"%";if(remaining<=0){stopTimer();if(!locked){locked=true;$("feedback").textContent="Time is up!";disableOptions();setTimeout(nextQuestion,850)}}},100)}
@@ -74,7 +88,7 @@ function showQuestion(){locked=false;const item=questions[index];$("questionNo")
 function chooseAnswer(choice){if(locked)return;locked=true;stopTimer();const item=questions[index];const buttons=[...document.querySelectorAll(".option")];buttons.forEach((button,i)=>{button.disabled=true;if(i===item.correct)button.classList.add("correct");if(i===choice&&choice!==item.correct)button.classList.add("wrong")});if(choice===item.correct){score++}$("feedback").textContent="Answer saved. Moving to the next question…";renderStats();setTimeout(nextQuestion,180)}
 function nextQuestion(){if(index<questions.length-1){index++;showQuestion()}else finishGame()}
 function finishGame(){stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");$("finalScore").textContent=score+" / "+questions.length;let message=score===5?"Excellent! A perfect score.":score>=3?"Great effort! Keep learning and try again.":"Good try! Practice makes progress."; $("resultTitle").textContent=score===5?"Outstanding!":score>=3?"Well done!":"Keep going!";$("resultMessage").textContent=message;let best=Number(localStorage.getItem("gdjss_quiz_best")||0);if(score>best){best=score;localStorage.setItem("gdjss_quiz_best",String(best))}$("bestScore").textContent="Your best score on this device: "+best+" / "+questions.length}
-$("startBtn").addEventListener("click",()=>{if(isChallengeOpen())startGame();else updateSchedule()});$("playAgain").addEventListener("click",()=>{if(isChallengeOpen())startGame();else updateSchedule()});updateSchedule();setInterval(()=>{if(!isChallengeOpen()&&!$("game").classList.contains("hidden")){stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.add("hidden");$("startScreen").classList.remove("hidden");}updateSchedule();},1000);
+$("startBtn").addEventListener("click",beginChallenge);$("playAgain").addEventListener("click",beginChallenge);updateSchedule();setInterval(()=>{if(!isChallengeOpen()&&!$("game").classList.contains("hidden")){stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.add("hidden");$("startScreen").classList.remove("hidden");}updateSchedule();},1000);
 </script>
 </body>
 </html>
