@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#092b55">
+<title>GDJSS Quiz Challenge | Class of 2021</title>
+<meta name="description" content="Play the GDJSS Central Class of 2021 timed knowledge quiz.">
+<style>
+:root{--navy:#092b55;--blue:#12477e;--gold:#f3c64e;--ink:#17263a;--muted:#637187;--paper:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.6}
+header{background:var(--navy);color:#fff;padding:13px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.brand{font-weight:850;line-height:1.2;letter-spacing:.3px}.brand small{display:block;color:var(--gold);font-size:11px;letter-spacing:1.5px}
+header a{color:#fff;text-decoration:none;border:1px solid #ffffff60;border-radius:30px;padding:7px 14px;font-size:13px}
+main{max-width:760px;margin:38px auto;padding:0 16px 55px}
+.intro{text-align:center;margin-bottom:24px}.eyebrow{color:#a4770c;font-size:12px;letter-spacing:2px;font-weight:850;text-transform:uppercase}
+h1{color:var(--navy);font-size:clamp(28px,5vw,42px);line-height:1.15;margin:8px 0}
+.intro p{color:var(--muted);margin:0}
+.panel{background:#fff;border:1px solid #e3eaf2;border-radius:20px;padding:clamp(20px,5vw,34px);box-shadow:0 12px 35px #16365a0c}
+.stats{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:23px}
+.stat{background:#f0f4f9;border-radius:12px;padding:9px 14px;min-width:100px;text-align:center}
+.stat span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:800}
+.stat strong{font-size:20px;color:var(--navy);font-variant-numeric:tabular-nums}
+.timerbar{height:9px;background:#e9eef4;border-radius:20px;overflow:hidden;margin:-7px 0 25px}.timerfill{height:100%;width:100%;background:var(--gold);transition:width .1s linear}
+.question-no{color:#a4770c;font-size:12px;font-weight:850;letter-spacing:1.5px;text-transform:uppercase}
+.question{font-size:clamp(20px,3.5vw,27px);font-weight:800;color:var(--navy);margin:8px 0 20px;line-height:1.35}
+.options{display:grid;gap:11px}.option{width:100%;border:1px solid #dce4ee;background:#fff;border-radius:12px;padding:14px 16px;text-align:left;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;display:flex;gap:12px;align-items:center;transition:.15s}
+.option:hover:not(:disabled){border-color:var(--blue);background:#f5f8fc}.option:disabled{cursor:default;opacity:1}
+.option .letter{width:29px;height:29px;display:grid;place-items:center;flex:none;border-radius:8px;background:#edf2f8;color:var(--navy);font-size:13px}
+.option.correct{border-color:#218653;background:#effaf3;color:#17663e}.option.wrong{border-color:#c64a4a;background:#fff3f3;color:#9e2929}
+.feedback{min-height:26px;margin-top:15px;font-weight:750;color:var(--muted);text-align:center}
+.actions{margin-top:22px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:13px 22px;font:inherit;font-weight:850;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center}
+.primary{background:var(--gold);color:#172b45}.secondary{background:var(--navy);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hidden{display:none!important}
+.result{text-align:center}.result .score{font-size:58px;line-height:1.15;font-weight:900;color:var(--navy);margin:12px 0}.result h2{color:var(--navy);margin:0}.result p{color:var(--muted)}
+.tip{margin-top:18px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:520px){header{align-items:flex-start}main{margin-top:25px}.stats{display:grid;grid-template-columns:repeat(3,1fr)}.stat{min-width:0;padding:8px 5px}.stat strong{font-size:18px}}
+</style>
+</head>
+<body>
+<header><div class="brand">GDJSS CENTRAL <small>CLASS OF 2021</small></div><a href="index.html">← Back to Homepage</a></header>
+<main>
+<section class="intro"><div class="eyebrow">Learn • Think • Win</div><h1>GDJSS Quiz Challenge</h1><p>Answer each question before the 10-second timer runs out. Good luck!</p></section>
+<section class="panel" id="game">
+<div class="stats"><div class="stat"><span>Question</span><strong id="progress">1 / 5</strong></div><div class="stat"><span>Time left</span><strong id="time">10s</strong></div><div class="stat"><span>Score</span><strong id="score">0</strong></div></div>
+<div class="timerbar"><div class="timerfill" id="timerFill"></div></div>
+<div id="startScreen"><div class="question">Are you ready to test your knowledge?</div><p style="color:var(--muted)">There are 5 questions. You have 10 seconds for each question. Choose one answer per question.</p><div class="actions"><button class="btn primary" id="startBtn">Start Challenge</button></div></div>
+<div id="questionScreen" class="hidden"><div class="question-no" id="questionNo">QUESTION 1</div><div class="question" id="questionText"></div><div class="options" id="options"></div><div class="feedback" id="feedback" aria-live="polite"></div></div>
+<div id="resultScreen" class="result hidden"><div class="eyebrow">Challenge completed</div><h2 id="resultTitle">Well done!</h2><div class="score" id="finalScore">0 / 5</div><p id="resultMessage"></p><p id="bestScore"></p><div class="actions"><button class="btn primary" id="playAgain">Play Again</button><a class="btn secondary" href="index.html">Homepage</a></div></div>
+</section>
+<div class="tip">A friendly knowledge game for GDJSS Central Class of 2021.</div>
+</main>
+<script>
+const questions=[
+ {q:"What is 25 × 4?",a:["90","100","110","125"],correct:1},
+ {q:"What is the capital city of Japan?",a:["Seoul","Beijing","Tokyo","Bangkok"],correct:2},
+ {q:"What is 200 − 75?",a:["115","120","125","135"],correct:2},
+ {q:"Which organ helps humans hear sounds?",a:["Eye","Ear","Lung","Heart"],correct:1},
+ {q:"What is 9 × 9?",a:["72","79","80","81"],correct:3}
+];
+let index=0,score=0,remaining=10,timer=null,locked=false;
+const $=id=>document.getElementById(id);
+function renderStats(){$("progress").textContent=(index+1)+" / "+questions.length;$("score").textContent=score;$("time").textContent=remaining+"s";$("timerFill").style.width=(remaining*10)+"%"}
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function startTimer(){stopTimer();remaining=10;renderStats();timer=setInterval(()=>{remaining=Math.max(0,remaining-0.1);$("time").textContent=Math.ceil(remaining)+"s";$("timerFill").style.width=(remaining*10)+"%";if(remaining<=0){stopTimer();if(!locked){locked=true;$("feedback").textContent="Time is up!";disableOptions();setTimeout(nextQuestion,850)}}},100)}
+function disableOptions(){document.querySelectorAll(".option").forEach(b=>b.disabled=true)}
+function startGame(){index=0;score=0;$("startScreen").classList.add("hidden");$("resultScreen").classList.add("hidden");$("questionScreen").classList.remove("hidden");showQuestion()}
+function showQuestion(){locked=false;const item=questions[index];$("questionNo").textContent="QUESTION "+(index+1);$("questionText").textContent=item.q;$("feedback").textContent="";$("options").innerHTML="";item.a.forEach((answer,i)=>{const button=document.createElement("button");button.className="option";button.type="button";const letter=document.createElement("span");letter.className="letter";letter.textContent=String.fromCharCode(65+i);const label=document.createElement("span");label.textContent=answer;button.append(letter,label);button.addEventListener("click",()=>chooseAnswer(i));$("options").append(button)});renderStats();startTimer()}
+function chooseAnswer(choice){if(locked)return;locked=true;stopTimer();const item=questions[index];const buttons=[...document.querySelectorAll(".option")];buttons.forEach((button,i)=>{button.disabled=true;if(i===item.correct)button.classList.add("correct");if(i===choice&&choice!==item.correct)button.classList.add("wrong")});if(choice===item.correct){score++;$("feedback").textContent="Correct! Great work."}else{$("feedback").textContent="Not quite. The correct answer is "+item.a[item.correct]+"."}renderStats();setTimeout(nextQuestion,1100)}
+function nextQuestion(){if(index<questions.length-1){index++;showQuestion()}else finishGame()}
+function finishGame(){stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");$("finalScore").textContent=score+" / "+questions.length;let message=score===5?"Excellent! A perfect score.":score>=3?"Great effort! Keep learning and try again.":"Good try! Practice makes progress."; $("resultTitle").textContent=score===5?"Outstanding!":score>=3?"Well done!":"Keep going!";$("resultMessage").textContent=message;let best=Number(localStorage.getItem("gdjss_quiz_best")||0);if(score>best){best=score;localStorage.setItem("gdjss_quiz_best",String(best))}$("bestScore").textContent="Your best score on this device: "+best+" / "+questions.length}
+$("startBtn").addEventListener("click",startGame);$("playAgain").addEventListener("click",startGame);
+</script>
+</body>
+</html>
