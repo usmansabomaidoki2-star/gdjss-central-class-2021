@@ -42,8 +42,9 @@ h1{color:var(--navy);font-size:clamp(28px,5vw,42px);line-height:1.15;margin:8px 
 <body>
 <header><div class="brand">GDJSS CENTRAL <small>CLASS OF 2021</small></div><a href="index.html">← Back to Homepage</a></header>
 <main>
-<section class="intro"><div class="eyebrow">Learn • Think • Win</div><h1>GDJSS Quiz Challenge</h1><p>Answer each question before the 10-second timer runs out. Good luck!</p></section>
-<section class="panel" id="game">
+<section class="intro"><div class="eyebrow">Learn • Think • Win</div><h1>GDJSS Quiz Challenge</h1><p>Answer each question before the 10-second timer runs out. Weekly challenge: Sunday, 8:30 PM–9:00 PM (Nigeria time).</p></section>
+<section class="panel" id="scheduleGate"><div class="result"><div class="eyebrow">Weekly prize challenge</div><h2 id="scheduleTitle">Challenge is currently closed</h2><p id="scheduleMessage">The weekly challenge opens every Sunday from 8:30 PM to 9:00 PM (Nigeria time).</p><div class="score" style="font-size:30px">₦1,000 + 2GB Data</div><p>Participation is free for approved GDJSS members.</p></div></section>
+<section class="panel hidden" id="game">
 <div class="stats"><div class="stat"><span>Question</span><strong id="progress">1 / 5</strong></div><div class="stat"><span>Time left</span><strong id="time">10s</strong></div><div class="stat"><span>Score</span><strong id="score">0</strong></div></div>
 <div class="timerbar"><div class="timerfill" id="timerFill"></div></div>
 <div id="startScreen"><div class="question">Are you ready to test your knowledge?</div><p style="color:var(--muted)">There are 5 questions. You have 10 seconds for each question. Choose one answer per question.</p><div class="actions"><button class="btn primary" id="startBtn">Start Challenge</button></div></div>
@@ -62,6 +63,8 @@ const questions=[
 ];
 let index=0,score=0,remaining=10,timer=null,locked=false;
 const $=id=>document.getElementById(id);
+function isChallengeOpen(){const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));const minute=Number(p.hour)*60+Number(p.minute);return p.weekday==="Sun"&&minute>=20*60+30&&minute<21*60;}
+function updateSchedule(){const open=isChallengeOpen();$("scheduleGate").classList.toggle("hidden",open);$("game").classList.toggle("hidden",!open);if(open){$("scheduleTitle").textContent="The weekly challenge is open!";$("scheduleMessage").textContent="You can play now. The challenge closes automatically at 9:00 PM Nigeria time.";}else{$("scheduleTitle").textContent="Challenge is currently closed";$("scheduleMessage").textContent="Come back on Sunday between 8:30 PM and 9:00 PM Nigeria time. The challenge closes automatically at 9:00 PM.";}}
 function renderStats(){$("progress").textContent=(index+1)+" / "+questions.length;$("score").textContent=score;$("time").textContent=remaining+"s";$("timerFill").style.width=(remaining*10)+"%"}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function startTimer(){stopTimer();remaining=10;renderStats();timer=setInterval(()=>{remaining=Math.max(0,remaining-0.1);$("time").textContent=Math.ceil(remaining)+"s";$("timerFill").style.width=(remaining*10)+"%";if(remaining<=0){stopTimer();if(!locked){locked=true;$("feedback").textContent="Time is up!";disableOptions();setTimeout(nextQuestion,850)}}},100)}
@@ -71,7 +74,7 @@ function showQuestion(){locked=false;const item=questions[index];$("questionNo")
 function chooseAnswer(choice){if(locked)return;locked=true;stopTimer();const item=questions[index];const buttons=[...document.querySelectorAll(".option")];buttons.forEach((button,i)=>{button.disabled=true;if(i===item.correct)button.classList.add("correct");if(i===choice&&choice!==item.correct)button.classList.add("wrong")});if(choice===item.correct){score++}$("feedback").textContent="Answer saved. Moving to the next question…";renderStats();setTimeout(nextQuestion,180)}
 function nextQuestion(){if(index<questions.length-1){index++;showQuestion()}else finishGame()}
 function finishGame(){stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");$("finalScore").textContent=score+" / "+questions.length;let message=score===5?"Excellent! A perfect score.":score>=3?"Great effort! Keep learning and try again.":"Good try! Practice makes progress."; $("resultTitle").textContent=score===5?"Outstanding!":score>=3?"Well done!":"Keep going!";$("resultMessage").textContent=message;let best=Number(localStorage.getItem("gdjss_quiz_best")||0);if(score>best){best=score;localStorage.setItem("gdjss_quiz_best",String(best))}$("bestScore").textContent="Your best score on this device: "+best+" / "+questions.length}
-$("startBtn").addEventListener("click",startGame);$("playAgain").addEventListener("click",startGame);
+$("startBtn").addEventListener("click",()=>{if(isChallengeOpen())startGame();else updateSchedule()});$("playAgain").addEventListener("click",()=>{if(isChallengeOpen())startGame();else updateSchedule()});updateSchedule();setInterval(()=>{if(!isChallengeOpen()&&!$("game").classList.contains("hidden")){stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.add("hidden");$("startScreen").classList.remove("hidden");}updateSchedule();},1000);
 </script>
 </body>
 </html>
