@@ -2944,6 +2944,7 @@ async function loadAdminQuizResults(){
   "<div class='member'><h3>"+escapeHtml(row.week_start)+" · Rank #"+Number(row.rank)+"</h3>"+
   "<p><b>"+escapeHtml(row.full_name)+"</b> · "+escapeHtml(row.member_id)+"</p>"+
   "<p><b>Score:</b> "+Number(row.score)+" / "+Number(row.total_questions)+"</p>"+
+  (row.first_answered_at?"<p><b>First answer:</b> "+escapeHtml(new Date(row.first_answered_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}))+"</p>":"<p><b>First answer:</b> Not recorded</p>")+
   "<p><b>Submitted:</b> "+escapeHtml(new Date(row.submitted_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}))+"</p></div>"
  )).join("");
 }
