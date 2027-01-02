@@ -79,6 +79,7 @@ async function refreshState(){
  if(state.already_played){showGate("You have completed this week’s challenge","Your saved score is "+state.previous_score+" / "+state.previous_total+". You can play again when next week’s challenge opens.",false,false);return;}
  if(!state.is_open){showGate("Challenge is currently closed","The weekly challenge opens every Sunday from 8:30 PM to 9:00 PM Nigeria time. Please return during the challenge window.",false,false);return;}
  questions=state.questions||[];
+ if(state.questions_ready===false){showGate("Fresh questions are needed","This week needs "+Number(state.questions_needed||0)+" more fresh active question(s). The administrator must add new questions before the challenge can open.",false,false);return;}
  if(!questions.length){showGate("Quiz questions are not ready","The administrator has not activated any questions yet. Please check again later.",false,false);return;}
  showGate("The weekly challenge is open!","Welcome, "+state.full_name+". You have one official attempt this week. The challenge closes at 9:00 PM.",true,false);
 }
