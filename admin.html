@@ -873,6 +873,12 @@ Loading...
     <p>Admins can edit, activate, deactivate or delete questions here.</p>
     <div id="adminQuizQuestionsList">Loading questions...</div>
   </div>
+  <div class="card">
+    <h2>🏆 Weekly Quiz Results</h2>
+    <p>Review recent weekly challenge scores and identify the top member for the prize.</p>
+    <button type="button" class="refresh" id="refreshQuizResultsButton">Refresh Quiz Results</button>
+    <div id="adminQuizResultsList"><p class="loading">Loading quiz results...</p></div>
+  </div>
 </div>
 
 
@@ -1196,6 +1202,8 @@ target.classList.remove(
 async function loadEverything(){
 
 await loadAdminQuizQuestions();
+
+await loadAdminQuizResults();
 
 await loadRegistrations();
 
@@ -2919,6 +2927,27 @@ async function deleteQuizQuestion(id){
  if(result.error){alert("Delete failed: "+result.error.message);return;}
  await loadAdminQuizQuestions();
 }
+
+
+/* =========================================
+   WEEKLY QUIZ RESULTS (ADMIN)
+========================================= */
+async function loadAdminQuizResults(){
+ const box=document.getElementById("adminQuizResultsList");
+ if(!box)return;
+ box.innerHTML="<p class='loading'>Loading quiz results...</p>";
+ const result=await db.rpc("get_admin_weekly_quiz_results");
+ if(result.error){box.innerHTML="<p class='error'>"+escapeHtml(result.error.message)+"</p>";return;}
+ const rows=result.data||[];
+ if(!rows.length){box.innerHTML="<p class='empty'>No weekly quiz attempts have been submitted yet.</p>";return;}
+ box.innerHTML=rows.map(row=>(
+  "<div class='member'><h3>"+escapeHtml(row.week_start)+" · Rank #"+Number(row.rank)+"</h3>"+
+  "<p><b>"+escapeHtml(row.full_name)+"</b> · "+escapeHtml(row.member_id)+"</p>"+
+  "<p><b>Score:</b> "+Number(row.score)+" / "+Number(row.total_questions)+"</p>"+
+  "<p><b>Submitted:</b> "+escapeHtml(new Date(row.submitted_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}))+"</p></div>"
+ )).join("");
+}
+document.getElementById("refreshQuizResultsButton").addEventListener("click",loadAdminQuizResults);
 
 /* =========================================
    CHECK SESSION
