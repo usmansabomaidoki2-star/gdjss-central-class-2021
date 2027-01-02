@@ -1,41 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#092b55">
 <title>GDJSS Quiz Challenge | Class of 2021</title>
-<meta name="description" content="Play the GDJSS Central Class of 2021 timed knowledge quiz.">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--navy:#092b55;--blue:#12477e;--gold:#f3c64e;--ink:#17263a;--muted:#637187;--paper:#f4f7fb}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.6}
 header{background:var(--navy);color:#fff;padding:13px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-.brand{font-weight:850;line-height:1.2;letter-spacing:.3px}.brand small{display:block;color:var(--gold);font-size:11px;letter-spacing:1.5px}
+.brand{font-weight:850;line-height:1.2}.brand small{display:block;color:var(--gold);font-size:11px;letter-spacing:1.5px}
 header a{color:#fff;text-decoration:none;border:1px solid #ffffff60;border-radius:30px;padding:7px 14px;font-size:13px}
-main{max-width:760px;margin:38px auto;padding:0 16px 55px}
-.intro{text-align:center;margin-bottom:24px}.eyebrow{color:#a4770c;font-size:12px;letter-spacing:2px;font-weight:850;text-transform:uppercase}
-h1{color:var(--navy);font-size:clamp(28px,5vw,42px);line-height:1.15;margin:8px 0}
-.intro p{color:var(--muted);margin:0}
+main{max-width:760px;margin:38px auto;padding:0 16px 55px}.intro{text-align:center;margin-bottom:24px}
+.eyebrow{color:#a4770c;font-size:12px;letter-spacing:2px;font-weight:850;text-transform:uppercase}
+h1{color:var(--navy);font-size:clamp(28px,5vw,42px);line-height:1.15;margin:8px 0}.intro p{color:var(--muted);margin:0}
 .panel{background:#fff;border:1px solid #e3eaf2;border-radius:20px;padding:clamp(20px,5vw,34px);box-shadow:0 12px 35px #16365a0c}
-.stats{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:23px}
-.stat{background:#f0f4f9;border-radius:12px;padding:9px 14px;min-width:100px;text-align:center}
-.stat span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:800}
-.stat strong{font-size:20px;color:var(--navy);font-variant-numeric:tabular-nums}
+.stats{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:23px}.stat{background:#f0f4f9;border-radius:12px;padding:9px 14px;min-width:100px;text-align:center}
+.stat span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:800}.stat strong{font-size:20px;color:var(--navy);font-variant-numeric:tabular-nums}
 .timerbar{height:9px;background:#e9eef4;border-radius:20px;overflow:hidden;margin:-7px 0 25px}.timerfill{height:100%;width:100%;background:var(--gold);transition:width .1s linear}
 .question-no{color:#a4770c;font-size:12px;font-weight:850;letter-spacing:1.5px;text-transform:uppercase}
 .question{font-size:clamp(20px,3.5vw,27px);font-weight:800;color:var(--navy);margin:8px 0 20px;line-height:1.35}
-.options{display:grid;gap:11px}.option{width:100%;border:1px solid #dce4ee;background:#fff;border-radius:12px;padding:14px 16px;text-align:left;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;display:flex;gap:12px;align-items:center;transition:.15s}
-.option:hover:not(:disabled){border-color:var(--blue);background:#f5f8fc}.option:disabled{cursor:default;opacity:1}
-.option .letter{width:29px;height:29px;display:grid;place-items:center;flex:none;border-radius:8px;background:#edf2f8;color:var(--navy);font-size:13px}
-.option.correct{border-color:#218653;background:#effaf3;color:#17663e}.option.wrong{border-color:#c64a4a;background:#fff3f3;color:#9e2929}
-.feedback{min-height:26px;margin-top:15px;font-weight:750;color:var(--muted);text-align:center}
-.actions{margin-top:22px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-.btn{border:0;border-radius:10px;padding:13px 22px;font:inherit;font-weight:850;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center}
-.primary{background:var(--gold);color:#172b45}.secondary{background:var(--navy);color:#fff}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.hidden{display:none!important}
-.result{text-align:center}.result .score{font-size:58px;line-height:1.15;font-weight:900;color:var(--navy);margin:12px 0}.result h2{color:var(--navy);margin:0}.result p{color:var(--muted)}
+.options{display:grid;gap:11px}.option{width:100%;border:1px solid #dce4ee;background:#fff;border-radius:12px;padding:14px 16px;text-align:left;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;display:flex;gap:12px;align-items:center}
+.option:hover:not(:disabled){border-color:var(--blue);background:#f5f8fc}.option:disabled{cursor:default;opacity:1}.option .letter{width:29px;height:29px;display:grid;place-items:center;flex:none;border-radius:8px;background:#edf2f8;color:var(--navy);font-size:13px}
+.option.selected{border-color:var(--blue);background:#eef5fc}.feedback{min-height:26px;margin-top:15px;font-weight:750;color:var(--muted);text-align:center}
+.actions{margin-top:22px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.btn{border:0;border-radius:10px;padding:13px 22px;font:inherit;font-weight:850;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center}
+.primary{background:var(--gold);color:#172b45}.secondary{background:var(--navy);color:#fff}.btn:disabled{opacity:.45;cursor:not-allowed}
+.hidden{display:none!important}.result{text-align:center}.result .score{font-size:58px;line-height:1.15;font-weight:900;color:var(--navy);margin:12px 0}.result h2{color:var(--navy);margin:0}.result p{color:var(--muted)}
+.notice{padding:13px 15px;border-radius:11px;background:#f4f7fb;color:var(--ink);margin:14px 0;overflow-wrap:anywhere}.error{color:#a52b2b}.success{color:#17663e}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid #e8edf3}th{color:var(--muted);font-size:11px;text-transform:uppercase}
 .tip{margin-top:18px;text-align:center;color:var(--muted);font-size:12px}
 @media(max-width:520px){header{align-items:flex-start}main{margin-top:25px}.stats{display:grid;grid-template-columns:repeat(3,1fr)}.stat{min-width:0;padding:8px 5px}.stat strong{font-size:18px}}
 </style>
@@ -43,52 +35,111 @@ h1{color:var(--navy);font-size:clamp(28px,5vw,42px);line-height:1.15;margin:8px 
 <body>
 <header><div class="brand">GDJSS CENTRAL <small>CLASS OF 2021</small></div><a href="index.html">← Back to Homepage</a></header>
 <main>
-<section class="intro"><div class="eyebrow">Learn • Think • Win</div><h1>GDJSS Quiz Challenge</h1><p>Answer each question before the 10-second timer runs out. Weekly challenge: Sunday, 8:30 PM–9:00 PM (Nigeria time).</p></section>
-<section class="panel" id="scheduleGate"><div class="result"><div class="eyebrow">Weekly prize challenge</div><h2 id="scheduleTitle">Challenge is currently closed</h2><p id="scheduleMessage">The weekly challenge opens every Sunday from 8:30 PM to 9:00 PM (Nigeria time).</p><div class="score" style="font-size:30px">₦1,000 + 2GB Data</div><p>Participation is free for approved GDJSS members.</p></div></section>
-<section class="panel hidden" id="game">
-<div class="stats"><div class="stat"><span>Question</span><strong id="progress">1 / 5</strong></div><div class="stat"><span>Time left</span><strong id="time">10s</strong></div><div class="stat"><span>Score</span><strong id="score">0</strong></div></div>
-<div class="timerbar"><div class="timerfill" id="timerFill"></div></div>
-<div id="startScreen"><div class="question">Are you ready to test your knowledge?</div><p style="color:var(--muted)">There are 5 questions. You have 10 seconds for each question. Choose one answer per question.</p><div class="actions"><button class="btn primary" id="startBtn">Start Challenge</button></div></div>
-<div id="questionScreen" class="hidden"><div class="question-no" id="questionNo">QUESTION 1</div><div class="question" id="questionText"></div><div class="options" id="options"></div><div class="feedback" id="feedback" aria-live="polite"></div></div>
-<div id="resultScreen" class="result hidden"><div class="eyebrow">Challenge completed</div><h2 id="resultTitle">Well done!</h2><div class="score" id="finalScore">0 / 5</div><p id="resultMessage"></p><p id="bestScore"></p><div class="actions"><button class="btn primary" id="playAgain">Play Again</button><a class="btn secondary" href="index.html">Homepage</a></div></div>
+<section class="intro"><div class="eyebrow">Learn • Think • Win</div><h1>GDJSS Quiz Challenge</h1><p>Weekly challenge: Sunday, 8:30 PM–9:00 PM (Nigeria time). 10 seconds for each question.</p></section>
+<section class="panel" id="gate">
+ <div class="result"><div class="eyebrow">Weekly prize challenge</div><h2 id="gateTitle">Checking your member account...</h2>
+ <p id="gateMessage">Please wait while we verify your membership and the challenge schedule.</p>
+ <div class="score" style="font-size:30px">₦1,000 + 2GB Data</div><p>Free entry for approved GDJSS members.</p>
+ <div class="actions"><a class="btn primary" id="loginLink" href="member-login.html">Member Login</a><button class="btn secondary hidden" id="startBtn">Start Challenge</button></div>
+ </div>
 </section>
-<div class="tip">A friendly knowledge game for GDJSS Central Class of 2021.</div>
+<section class="panel hidden" id="game">
+ <div class="stats"><div class="stat"><span>Question</span><strong id="progress">1 / 1</strong></div><div class="stat"><span>Time left</span><strong id="time">10s</strong></div><div class="stat"><span>Answered</span><strong id="answered">0</strong></div></div>
+ <div class="timerbar"><div class="timerfill" id="timerFill"></div></div>
+ <div id="questionScreen"><div class="question-no" id="questionNo">QUESTION 1</div><div class="question" id="questionText"></div><div class="options" id="options"></div><div class="feedback" id="feedback" aria-live="polite"></div></div>
+ <div id="resultScreen" class="result hidden"><div class="eyebrow">Challenge completed</div><h2 id="resultTitle">Your result</h2><div class="score" id="finalScore">0 / 0</div><p id="resultMessage"></p><div class="notice" id="saveMessage"></div>
+ <h3>Weekly Leaderboard</h3><div id="leaderboard">Loading leaderboard...</div>
+ <div class="actions"><a class="btn secondary" href="index.html">Back to Homepage</a></div></div>
+</section>
+<div class="tip">One official attempt per approved member each week. Your score is checked and saved securely.</div>
 </main>
 <script>
-let questions=[];
-let index=0,score=0,remaining=10,timer=null,locked=false;
-const $=id=>document.getElementById(id);
-function isChallengeOpen(){const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));const minute=Number(p.hour)*60+Number(p.minute);return p.weekday==="Sun"&&minute>=20*60+30&&minute<21*60;}
-function updateSchedule(){const open=isChallengeOpen();$("scheduleGate").classList.toggle("hidden",open);$("game").classList.toggle("hidden",!open);if(open){$("scheduleTitle").textContent="The weekly challenge is open!";$("scheduleMessage").textContent="You can play now. The challenge closes automatically at 9:00 PM Nigeria time.";}else{$("scheduleTitle").textContent="Challenge is currently closed";$("scheduleMessage").textContent="Come back on Sunday between 8:30 PM and 9:00 PM Nigeria time. The challenge closes automatically at 9:00 PM.";}}
-
 const SUPABASE_URL="https://nfivwaxynfcqumupcttp.supabase.co";
 const SUPABASE_KEY="sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7";
-const quizDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-async function loadQuizQuestions(){
- const result=await quizDb.from("quiz_questions").select("id,question_text,option_a,option_b,option_c,option_d,correct_option,sort_order").eq("active",true).order("sort_order",{ascending:true}).order("id",{ascending:true});
- if(result.error)throw result.error;
- questions=(result.data||[]).map(q=>({id:q.id,q:q.question_text,a:[q.option_a,q.option_b,q.option_c,q.option_d],correct:Number(q.correct_option)}));
- if(!questions.length)throw new Error("No active questions have been added by the administrator yet.");
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let questions=[],answers=[],index=0,remaining=10,timer=null,locked=false,session=null;
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+function showGate(title,message,showStart,showLogin){
+ $("gateTitle").textContent=title;$("gateMessage").textContent=message;
+ $("startBtn").classList.toggle("hidden",!showStart);$("loginLink").classList.toggle("hidden",!showLogin);
+}
+async function refreshState(){
+ const auth=await db.auth.getSession();session=auth.data?.session||null;
+ if(!session){showGate("Member login required","Please log in with the email and password linked to your approved GDJSS membership to enter the weekly challenge.",false,true);return;}
+ $("loginLink").classList.add("hidden");
+ const result=await db.rpc("get_weekly_quiz_state");
+ if(result.error){showGate("Membership verification failed",result.error.message,false,false);return;}
+ const state=result.data;
+ if(state.already_played){showGate("You have completed this week’s challenge","Your saved score is "+state.previous_score+" / "+state.previous_total+". You can play again when next week’s challenge opens.",false,false);return;}
+ if(!state.is_open){showGate("Challenge is currently closed","The weekly challenge opens every Sunday from 8:30 PM to 9:00 PM Nigeria time. Please return during the challenge window.",false,false);return;}
+ questions=state.questions||[];
+ if(!questions.length){showGate("Quiz questions are not ready","The administrator has not activated any questions yet. Please check again later.",false,false);return;}
+ showGate("The weekly challenge is open!","Welcome, "+state.full_name+". You have one official attempt this week. The challenge closes at 9:00 PM.",true,false);
 }
 async function beginChallenge(){
- if(!isChallengeOpen()){updateSchedule();return;}
- const button=$("startBtn");
- button.disabled=true;button.textContent="Loading questions...";
- try{await loadQuizQuestions();startGame();}
- catch(error){$("scheduleTitle").textContent="Quiz unavailable";$("scheduleMessage").textContent=error.message; $("scheduleGate").classList.remove("hidden");$("game").classList.add("hidden");}
- finally{button.disabled=false;button.textContent="Start Challenge";}
+ $("startBtn").disabled=true;$("startBtn").textContent="Checking...";
+ try{
+  await refreshState();
+  if(!$("startBtn").classList.contains("hidden")&&questions.length){
+   answers=[];index=0;$("gate").classList.add("hidden");$("game").classList.remove("hidden");$("resultScreen").classList.add("hidden");$("questionScreen").classList.remove("hidden");showQuestion();
+  }
+ }catch(e){showGate("Unable to start",e.message,false,false);}
+ finally{$("startBtn").disabled=false;$("startBtn").textContent="Start Challenge";}
 }
-
-function renderStats(){$("progress").textContent=(index+1)+" / "+questions.length;$("score").textContent=score;$("time").textContent=remaining+"s";$("timerFill").style.width=(remaining*10)+"%"}
-function stopTimer(){if(timer){clearInterval(timer);timer=null}}
-function startTimer(){stopTimer();remaining=10;renderStats();timer=setInterval(()=>{remaining=Math.max(0,remaining-0.1);$("time").textContent=Math.ceil(remaining)+"s";$("timerFill").style.width=(remaining*10)+"%";if(remaining<=0){stopTimer();if(!locked){locked=true;$("feedback").textContent="Time is up!";disableOptions();setTimeout(nextQuestion,850)}}},100)}
-function disableOptions(){document.querySelectorAll(".option").forEach(b=>b.disabled=true)}
-function startGame(){index=0;score=0;$("startScreen").classList.add("hidden");$("resultScreen").classList.add("hidden");$("questionScreen").classList.remove("hidden");showQuestion()}
-function showQuestion(){locked=false;const item=questions[index];$("questionNo").textContent="QUESTION "+(index+1);$("questionText").textContent=item.q;$("feedback").textContent="";$("options").innerHTML="";item.a.forEach((answer,i)=>{const button=document.createElement("button");button.className="option";button.type="button";const letter=document.createElement("span");letter.className="letter";letter.textContent=String.fromCharCode(65+i);const label=document.createElement("span");label.textContent=answer;button.append(letter,label);button.addEventListener("click",()=>chooseAnswer(i));$("options").append(button)});renderStats();startTimer()}
-function chooseAnswer(choice){if(locked)return;locked=true;stopTimer();const item=questions[index];const buttons=[...document.querySelectorAll(".option")];buttons.forEach((button,i)=>{button.disabled=true;if(i===item.correct)button.classList.add("correct");if(i===choice&&choice!==item.correct)button.classList.add("wrong")});if(choice===item.correct){score++}$("feedback").textContent="Answer saved. Moving to the next question…";renderStats();setTimeout(nextQuestion,180)}
-function nextQuestion(){if(index<questions.length-1){index++;showQuestion()}else finishGame()}
-function finishGame(){stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");$("finalScore").textContent=score+" / "+questions.length;let message=score===5?"Excellent! A perfect score.":score>=3?"Great effort! Keep learning and try again.":"Good try! Practice makes progress."; $("resultTitle").textContent=score===5?"Outstanding!":score>=3?"Well done!":"Keep going!";$("resultMessage").textContent=message;let best=Number(localStorage.getItem("gdjss_quiz_best")||0);if(score>best){best=score;localStorage.setItem("gdjss_quiz_best",String(best))}$("bestScore").textContent="Your best score on this device: "+best+" / "+questions.length}
-$("startBtn").addEventListener("click",beginChallenge);$("playAgain").addEventListener("click",beginChallenge);updateSchedule();setInterval(()=>{if(!isChallengeOpen()&&!$("game").classList.contains("hidden")){stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.add("hidden");$("startScreen").classList.remove("hidden");}updateSchedule();},1000);
+function renderStats(){
+ $("progress").textContent=(index+1)+" / "+questions.length;
+ $("answered").textContent=answers.length;
+ $("time").textContent=Math.ceil(remaining)+"s";
+ $("timerFill").style.width=(remaining*10)+"%";
+}
+function startTimer(){
+ stopTimer();remaining=10;renderStats();
+ timer=setInterval(()=>{
+  remaining=Math.max(0,remaining-.1);$("time").textContent=Math.ceil(remaining)+"s";$("timerFill").style.width=(remaining*10)+"%";
+  if(remaining<=0&&!locked){locked=true;answers.push({question_id:questions[index].id,answer:-1});$("feedback").textContent="Time is up. Moving to the next question...";stopTimer();setTimeout(nextQuestion,250);}
+ },100);
+}
+function showQuestion(){
+ locked=false;const q=questions[index];
+ $("questionNo").textContent="QUESTION "+(index+1);$("questionText").textContent=q.question_text;$("feedback").textContent="";$("options").innerHTML="";
+ [q.option_a,q.option_b,q.option_c,q.option_d].forEach((value,i)=>{
+  const b=document.createElement("button");b.type="button";b.className="option";
+  const letter=document.createElement("span");letter.className="letter";letter.textContent=String.fromCharCode(65+i);
+  const label=document.createElement("span");label.textContent=value;b.append(letter,label);
+  b.addEventListener("click",()=>chooseAnswer(i));$("options").append(b);
+ });
+ renderStats();startTimer();
+}
+function chooseAnswer(choice){
+ if(locked)return;locked=true;stopTimer();answers.push({question_id:questions[index].id,answer:choice});
+ document.querySelectorAll(".option").forEach((b,i)=>{b.disabled=true;if(i===choice)b.classList.add("selected");});
+ $("feedback").textContent="Answer saved. Moving to the next question...";renderStats();setTimeout(nextQuestion,180);
+}
+function nextQuestion(){if(index<questions.length-1){index++;showQuestion();}else submitChallenge();}
+async function submitChallenge(){
+ stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");$("resultTitle").textContent="Submitting your official result...";$("finalScore").textContent="...";
+ $("saveMessage").textContent="Your answers are being checked by the server. Please do not close this page.";
+ const result=await db.rpc("submit_weekly_quiz",{p_answers:answers});
+ if(result.error){$("resultTitle").textContent="Result not saved";$("finalScore").textContent="—";$("resultMessage").textContent=result.error.message;$("saveMessage").textContent="Please contact the class administrator if you believe this is a mistake.";return;}
+ $("resultTitle").textContent="Challenge completed!";$("finalScore").textContent=result.data.score+" / "+result.data.total;
+ $("resultMessage").textContent="Your official score has been saved successfully.";
+ $("saveMessage").textContent="One attempt used for this week. Your result is now included in the weekly leaderboard.";
+ await loadLeaderboard();
+}
+async function loadLeaderboard(){
+ const box=$("leaderboard");box.textContent="Loading leaderboard...";
+ const r=await db.rpc("get_weekly_quiz_leaderboard");
+ if(r.error){box.textContent=r.error.message;return;}
+ const rows=r.data||[];
+ if(!rows.length){box.textContent="No scores have been submitted yet.";return;}
+ const table=document.createElement("table");const head=document.createElement("tr");
+ ["Rank","Member","Score"].forEach(t=>{const th=document.createElement("th");th.textContent=t;head.append(th);});table.append(head);
+ rows.forEach(row=>{const tr=document.createElement("tr");[row.rank,row.full_name,row.score+" / "+row.total_questions].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});table.append(tr);});
+ box.innerHTML="";box.append(table);
+}
+$("startBtn").addEventListener("click",beginChallenge);
+(async()=>{try{await refreshState();}catch(e){showGate("Unable to load challenge",e.message,false,false);}})();
 </script>
 </body>
 </html>
