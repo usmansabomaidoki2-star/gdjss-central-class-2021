@@ -570,7 +570,8 @@ data-section="idSection"
 <button class="menu-btn" data-section="gallerySection">🖼️ Class Gallery</button>
 
 <button class="menu-btn" data-section="classServicesSection">🏅 Class Services</button>
-<button class="menu-btn" data-section="quizQuestionsSection">🧠 Quiz Questions</button>
+<button class="menu-btn" data-section="quizQuestionsSection">🧠 Weekly Quiz Questions</button>
+<button class="menu-btn" data-section="dailyGameQuestionsSection">🎮 Daily Game</button>
 
 </div>
 
@@ -879,6 +880,33 @@ Loading...
     <button type="button" class="refresh" id="refreshQuizResultsButton">Refresh Quiz Results</button>
     <div id="adminQuizResultsList"><p class="loading">Loading quiz results...</p></div>
   </div>
+</div>
+
+
+<div id="dailyGameQuestionsSection" class="section hidden">
+ <div class="card">
+  <h2>🎮 Daily Game Questions</h2>
+  <p>Add five or more active questions. The system selects five fresh questions each day. Members can play once per day.</p>
+  <input type="hidden" id="dailyQuestionId">
+  <textarea id="dailyQuestionText" placeholder="Write the daily game question..." maxlength="500"></textarea>
+  <div class="form-row">
+   <input id="dailyOptionA" placeholder="Option A" maxlength="200">
+   <input id="dailyOptionB" placeholder="Option B" maxlength="200">
+   <input id="dailyOptionC" placeholder="Option C" maxlength="200">
+   <input id="dailyOptionD" placeholder="Option D" maxlength="200">
+  </div>
+  <label for="dailyCorrectOption"><b>Correct answer</b></label>
+  <select id="dailyCorrectOption"><option value="0">Option A</option><option value="1">Option B</option><option value="2">Option C</option><option value="3">Option D</option></select>
+  <div class="form-row">
+   <input id="dailySortOrder" type="number" min="0" step="1" value="0" placeholder="Display order">
+   <select id="dailyActive"><option value="true">Active</option><option value="false">Inactive</option></select>
+  </div>
+  <button type="button" class="publish" id="saveDailyQuestionButton">💾 Save Daily Question</button>
+  <button type="button" class="refresh" id="resetDailyQuestionButton">Clear Form</button>
+  <p id="dailyQuestionMessage"></p>
+ </div>
+ <div class="card"><h2>📚 Saved Daily Game Questions</h2><div id="adminDailyQuestionsList">Loading...</div></div>
+ <div class="card"><h2>🏅 Today's Daily Game Results</h2><button type="button" class="refresh" id="refreshDailyResultsButton">Refresh Results</button><div id="adminDailyResults">Loading...</div></div>
 </div>
 
 
@@ -1204,6 +1232,10 @@ async function loadEverything(){
 await loadAdminQuizQuestions();
 
 await loadAdminQuizResults();
+
+await loadAdminDailyQuestions();
+
+await loadAdminDailyResults();
 
 await loadRegistrations();
 
@@ -2928,6 +2960,36 @@ async function deleteQuizQuestion(id){
  await loadAdminQuizQuestions();
 }
 
+
+
+/* =========================================
+   DAILY GAME QUESTION MANAGEMENT
+========================================= */
+document.getElementById("saveDailyQuestionButton").addEventListener("click",saveDailyQuestion);
+document.getElementById("resetDailyQuestionButton").addEventListener("click",resetDailyQuestion);
+document.getElementById("refreshDailyResultsButton").addEventListener("click",loadAdminDailyResults);
+function dailyQuestionMessage(message,type){const el=document.getElementById("dailyQuestionMessage");el.className=type||"";el.textContent=message;}
+function resetDailyQuestion(){["dailyQuestionId","dailyQuestionText","dailyOptionA","dailyOptionB","dailyOptionC","dailyOptionD"].forEach(id=>document.getElementById(id).value="");document.getElementById("dailyCorrectOption").value="0";document.getElementById("dailySortOrder").value="0";document.getElementById("dailyActive").value="true";document.getElementById("saveDailyQuestionButton").textContent="💾 Save Daily Question";dailyQuestionMessage("","");}
+async function loadAdminDailyQuestions(){
+ const box=document.getElementById("adminDailyQuestionsList");if(!box)return;box.textContent="Loading questions...";
+ const r=await db.from("daily_game_questions").select("*").order("sort_order",{ascending:true}).order("id",{ascending:true});
+ if(r.error){box.textContent="Could not load daily questions: "+r.error.message;return;}
+ window.dailyQuestionCache=r.data||[];
+ if(!r.data?.length){box.textContent="No Daily Game questions yet. Add at least five active questions.";return;}
+ box.innerHTML=r.data.map(q=>"<div class='member'><h3>"+escapeHtml(q.question_text)+"</h3><p>A. "+escapeHtml(q.option_a)+"<br>B. "+escapeHtml(q.option_b)+"<br>C. "+escapeHtml(q.option_c)+"<br>D. "+escapeHtml(q.option_d)+"</p><p><b>Correct:</b> "+["A","B","C","D"][Number(q.correct_option)]+" · <b>Status:</b> "+(q.active?"Active":"Inactive")+"</p><button type='button' class='edit' onclick='editDailyQuestion("+Number(q.id)+")'>Edit</button><button type='button' class='"+(q.active?"unpublish":"publish")+"' onclick='toggleDailyQuestion("+Number(q.id)+","+(q.active?"false":"true")+")'>"+(q.active?"Deactivate":"Activate")+"</button><button type='button' class='delete' onclick='deleteDailyQuestion("+Number(q.id)+")'>Delete</button></div>").join("");
+}
+function editDailyQuestion(id){const q=(window.dailyQuestionCache||[]).find(x=>Number(x.id)===Number(id));if(!q)return;document.getElementById("dailyQuestionId").value=q.id;document.getElementById("dailyQuestionText").value=q.question_text;document.getElementById("dailyOptionA").value=q.option_a;document.getElementById("dailyOptionB").value=q.option_b;document.getElementById("dailyOptionC").value=q.option_c;document.getElementById("dailyOptionD").value=q.option_d;document.getElementById("dailyCorrectOption").value=String(q.correct_option);document.getElementById("dailySortOrder").value=q.sort_order||0;document.getElementById("dailyActive").value=String(q.active);document.getElementById("saveDailyQuestionButton").textContent="Update Daily Question";document.getElementById("dailyGameQuestionsSection").scrollIntoView({behavior:"smooth"});}
+async function saveDailyQuestion(){
+ const id=document.getElementById("dailyQuestionId").value;
+ const payload={question_text:document.getElementById("dailyQuestionText").value.trim(),option_a:document.getElementById("dailyOptionA").value.trim(),option_b:document.getElementById("dailyOptionB").value.trim(),option_c:document.getElementById("dailyOptionC").value.trim(),option_d:document.getElementById("dailyOptionD").value.trim(),correct_option:Number(document.getElementById("dailyCorrectOption").value),sort_order:Math.max(0,Number(document.getElementById("dailySortOrder").value)||0),active:document.getElementById("dailyActive").value==="true",updated_at:new Date().toISOString()};
+ if(!payload.question_text||!payload.option_a||!payload.option_b||!payload.option_c||!payload.option_d){dailyQuestionMessage("Please complete the question and all four options.","error");return;}
+ const b=document.getElementById("saveDailyQuestionButton");b.disabled=true;
+ try{const r=id?await db.from("daily_game_questions").update(payload).eq("id",Number(id)):await db.from("daily_game_questions").insert(payload);if(r.error)throw r.error;resetDailyQuestion();dailyQuestionMessage("Daily Game question saved successfully.","success");await loadAdminDailyQuestions();}
+ catch(e){dailyQuestionMessage("Save failed: "+e.message,"error");}finally{b.disabled=false;}
+}
+async function toggleDailyQuestion(id,active){const r=await db.from("daily_game_questions").update({active,updated_at:new Date().toISOString()}).eq("id",id);if(r.error){alert(r.error.message);return;}await loadAdminDailyQuestions();}
+async function deleteDailyQuestion(id){if(!confirm("Delete this Daily Game question?"))return;const r=await db.from("daily_game_questions").delete().eq("id",id);if(r.error){alert("Delete failed: "+r.error.message);return;}await loadAdminDailyQuestions();}
+async function loadAdminDailyResults(){const box=document.getElementById("adminDailyResults");if(!box)return;box.textContent="Loading today's results...";const r=await db.rpc("get_daily_game_leaderboard");if(r.error){box.textContent="Could not load results: "+r.error.message;return;}const rows=r.data||[];if(!rows.length){box.textContent="No Daily Game attempts have been submitted today.";return;}box.innerHTML="<p><b>Completed attempts:</b> "+rows.length+"</p>"+rows.map(x=>"<div class='member'><b>#"+Number(x.rank)+" · "+escapeHtml(x.full_name)+"</b><p>"+escapeHtml(x.member_id)+" · Score: "+Number(x.score)+" / 5</p><p>Submitted: "+new Date(x.submitted_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})+"</p></div>").join("");}
 
 /* =========================================
    WEEKLY QUIZ RESULTS (ADMIN)
