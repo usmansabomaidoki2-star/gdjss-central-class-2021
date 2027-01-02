@@ -63,7 +63,7 @@ const SUPABASE_URL="https://nfivwaxynfcqumupcttp.supabase.co";
 const SUPABASE_KEY="sb_publishable_cW8I1UvkW1jvGNDeh_NTPg_QicAc9G7";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let questions=[],answers=[],index=0,remaining=10,timer=null,locked=false,session=null;
+let questions=[],answers=[],index=0,remaining=10,timer=null,locked=false,session=null,firstAnswerPromise=null;
 function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
 function showGate(title,message,showStart,showLogin){
  $("gateTitle").textContent=title;$("gateMessage").textContent=message;
@@ -83,12 +83,16 @@ async function refreshState(){
  if(!questions.length){showGate("Quiz questions are not ready","The administrator has not activated any questions yet. Please check again later.",false,false);return;}
  showGate("The weekly challenge is open!","Welcome, "+state.full_name+". You have one official attempt this week. The challenge closes at 9:00 PM.",true,false);
 }
+function recordFirstAnswer(){
+ if(!firstAnswerPromise) firstAnswerPromise=db.rpc("record_weekly_quiz_first_answer");
+ return firstAnswerPromise;
+}
 async function beginChallenge(){
  $("startBtn").disabled=true;$("startBtn").textContent="Checking...";
  try{
   await refreshState();
   if(!$("startBtn").classList.contains("hidden")&&questions.length){
-   answers=[];index=0;$("gate").classList.add("hidden");$("game").classList.remove("hidden");$("resultScreen").classList.add("hidden");$("questionScreen").classList.remove("hidden");showQuestion();
+   answers=[];index=0;firstAnswerPromise=null;$("gate").classList.add("hidden");$("game").classList.remove("hidden");$("resultScreen").classList.add("hidden");$("questionScreen").classList.remove("hidden");showQuestion();
   }
  }catch(e){showGate("Unable to start",e.message,false,false);}
  finally{$("startBtn").disabled=false;$("startBtn").textContent="Start Challenge";}
@@ -103,7 +107,7 @@ function startTimer(){
  stopTimer();remaining=10;renderStats();
  timer=setInterval(()=>{
   remaining=Math.max(0,remaining-.1);$("time").textContent=Math.ceil(remaining)+"s";$("timerFill").style.width=(remaining*10)+"%";
-  if(remaining<=0&&!locked){locked=true;answers.push({question_id:questions[index].id,answer:-1});$("feedback").textContent="Time is up. Moving to the next question...";stopTimer();setTimeout(nextQuestion,250);}
+  if(remaining<=0&&!locked){locked=true;if(index===0)recordFirstAnswer();answers.push({question_id:questions[index].id,answer:-1});$("feedback").textContent="Time is up. Moving to the next question...";stopTimer();setTimeout(nextQuestion,250);}
  },100);
 }
 function showQuestion(){
@@ -118,7 +122,7 @@ function showQuestion(){
  renderStats();startTimer();
 }
 function chooseAnswer(choice){
- if(locked)return;locked=true;stopTimer();answers.push({question_id:questions[index].id,answer:choice});
+ if(locked)return;locked=true;stopTimer();if(index===0)recordFirstAnswer();answers.push({question_id:questions[index].id,answer:choice});
  document.querySelectorAll(".option").forEach((b,i)=>{b.disabled=true;if(i===choice)b.classList.add("selected");});
  $("feedback").textContent="Answer saved. Moving to the next question...";renderStats();setTimeout(nextQuestion,180);
 }
@@ -126,6 +130,7 @@ function nextQuestion(){if(index<questions.length-1){index++;showQuestion();}els
 async function submitChallenge(){
  stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");$("resultTitle").textContent="Submitting your official result...";$("finalScore").textContent="...";
  $("saveMessage").textContent="Your answers are being checked by the server. Please do not close this page.";
+ if(firstAnswerPromise){const first=await firstAnswerPromise;if(first.error)throw first.error;}
  const result=await db.rpc("submit_weekly_quiz",{p_answers:answers});
  if(result.error){$("resultTitle").textContent="Result not saved";$("finalScore").textContent="—";$("resultMessage").textContent=result.error.message;$("saveMessage").textContent="Please contact the class administrator if you believe this is a mistake.";return;}
  $("resultTitle").textContent="Challenge completed!";$("finalScore").textContent=result.data.score+" / "+result.data.total;
