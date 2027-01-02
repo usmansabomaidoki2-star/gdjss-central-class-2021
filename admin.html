@@ -570,6 +570,7 @@ data-section="idSection"
 <button class="menu-btn" data-section="gallerySection">🖼️ Class Gallery</button>
 
 <button class="menu-btn" data-section="classServicesSection">🏅 Class Services</button>
+<button class="menu-btn" data-section="quizQuestionsSection">🧠 Quiz Questions</button>
 
 </div>
 
@@ -841,6 +842,39 @@ Loading...
     <p class="empty">The management page checks your existing Supabase admin login before showing admin controls.</p>
   </div>
 </div>
+
+<div id="quizQuestionsSection" class="section hidden">
+  <div class="card">
+    <h2>🧠 Quiz Questions Management</h2>
+    <p>Add questions for the weekly GDJSS Quiz Challenge. Select the correct answer before saving.</p>
+    <input type="hidden" id="quizQuestionId">
+    <textarea id="quizQuestionText" placeholder="Write the question..." maxlength="500"></textarea>
+    <div class="form-row">
+      <input id="quizOptionA" placeholder="Option A" maxlength="200">
+      <input id="quizOptionB" placeholder="Option B" maxlength="200">
+      <input id="quizOptionC" placeholder="Option C" maxlength="200">
+      <input id="quizOptionD" placeholder="Option D" maxlength="200">
+    </div>
+    <label for="quizCorrectOption"><b>Correct answer</b></label>
+    <select id="quizCorrectOption">
+      <option value="0">Option A</option><option value="1">Option B</option>
+      <option value="2">Option C</option><option value="3">Option D</option>
+    </select>
+    <div class="form-row">
+      <input id="quizSortOrder" type="number" min="0" step="1" value="0" placeholder="Display order">
+      <select id="quizActive"><option value="true">Active — show in quiz</option><option value="false">Inactive — hide from quiz</option></select>
+    </div>
+    <button type="button" class="publish" id="saveQuizQuestionButton">💾 Save Question</button>
+    <button type="button" class="refresh" id="resetQuizQuestionButton">Clear Form</button>
+    <p id="quizQuestionMessage"></p>
+  </div>
+  <div class="card">
+    <h2>📚 Saved Quiz Questions</h2>
+    <p>Admins can edit, activate, deactivate or delete questions here.</p>
+    <div id="adminQuizQuestionsList">Loading questions...</div>
+  </div>
+</div>
+
 
 </div>
 
@@ -1160,6 +1194,8 @@ target.classList.remove(
 ========================================= */
 
 async function loadEverything(){
+
+await loadAdminQuizQuestions();
 
 await loadRegistrations();
 
@@ -2788,6 +2824,100 @@ async function deleteGalleryPhoto(id,path){
  const result=await db.from("gallery_photos").delete().eq("id",id);
  if(result.error){alert("Record delete failed: "+result.error.message);return;}
  await loadAdminGallery();
+}
+
+
+/* =========================================
+   QUIZ QUESTION MANAGEMENT
+========================================= */
+document.getElementById("saveQuizQuestionButton").addEventListener("click", saveQuizQuestion);
+document.getElementById("resetQuizQuestionButton").addEventListener("click", resetQuizQuestion);
+
+function quizMessage(message,type){
+ const el=document.getElementById("quizQuestionMessage");
+ el.className=type||"";
+ el.textContent=message;
+}
+function resetQuizQuestion(){
+ ["quizQuestionId","quizQuestionText","quizOptionA","quizOptionB","quizOptionC","quizOptionD"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("quizCorrectOption").value="0";
+ document.getElementById("quizSortOrder").value="0";
+ document.getElementById("quizActive").value="true";
+ document.getElementById("saveQuizQuestionButton").textContent="💾 Save Question";
+ quizMessage("","");
+}
+async function loadAdminQuizQuestions(){
+ const box=document.getElementById("adminQuizQuestionsList");
+ if(!box)return;
+ box.innerHTML="<p class='loading'>Loading questions...</p>";
+ const result=await db.from("quiz_questions").select("*").order("sort_order",{ascending:true}).order("id",{ascending:true});
+ if(result.error){box.innerHTML="<p class='error'>"+escapeHtml(result.error.message)+"</p>";return;}
+ if(!result.data?.length){box.innerHTML="<p class='empty'>No questions yet. Add the first question above.</p>";return;}
+ box.innerHTML=result.data.map(q=>(
+  "<div class='member'><h3>"+escapeHtml(q.question_text)+"</h3>"+
+  "<p>A. "+escapeHtml(q.option_a)+"<br>B. "+escapeHtml(q.option_b)+"<br>C. "+escapeHtml(q.option_c)+"<br>D. "+escapeHtml(q.option_d)+"</p>"+
+  "<p><b>Correct:</b> "+["A","B","C","D"][Number(q.correct_option)]+" · <b>Status:</b> "+(q.active?"Active":"Inactive")+"</p>"+
+  "<button type='button' class='edit' onclick='editQuizQuestion("+Number(q.id)+")'>✏️ Edit</button>"+
+  "<button type='button' class='"+(q.active?"unpublish":"publish")+"' onclick='toggleQuizQuestion("+Number(q.id)+","+(q.active?"false":"true")+")'>"+(q.active?"Deactivate":"Activate")+"</button>"+
+  "<button type='button' class='delete' onclick='deleteQuizQuestion("+Number(q.id)+")'>🗑 Delete</button></div>"
+ )).join("");
+ window.adminQuizQuestionCache=result.data;
+}
+function editQuizQuestion(id){
+ const q=(window.adminQuizQuestionCache||[]).find(x=>Number(x.id)===Number(id));
+ if(!q)return;
+ document.getElementById("quizQuestionId").value=q.id;
+ document.getElementById("quizQuestionText").value=q.question_text;
+ document.getElementById("quizOptionA").value=q.option_a;
+ document.getElementById("quizOptionB").value=q.option_b;
+ document.getElementById("quizOptionC").value=q.option_c;
+ document.getElementById("quizOptionD").value=q.option_d;
+ document.getElementById("quizCorrectOption").value=String(q.correct_option);
+ document.getElementById("quizSortOrder").value=q.sort_order||0;
+ document.getElementById("quizActive").value=String(q.active);
+ document.getElementById("saveQuizQuestionButton").textContent="Update Question";
+ document.getElementById("quizQuestionsSection").scrollIntoView({behavior:"smooth"});
+}
+async function saveQuizQuestion(){
+ const id=document.getElementById("quizQuestionId").value;
+ const payload={
+  question_text:document.getElementById("quizQuestionText").value.trim(),
+  option_a:document.getElementById("quizOptionA").value.trim(),
+  option_b:document.getElementById("quizOptionB").value.trim(),
+  option_c:document.getElementById("quizOptionC").value.trim(),
+  option_d:document.getElementById("quizOptionD").value.trim(),
+  correct_option:Number(document.getElementById("quizCorrectOption").value),
+  sort_order:Math.max(0,Number(document.getElementById("quizSortOrder").value)||0),
+  active:document.getElementById("quizActive").value==="true",
+  updated_at:new Date().toISOString()
+ };
+ if(!payload.question_text||!payload.option_a||!payload.option_b||!payload.option_c||!payload.option_d){
+  quizMessage("Please complete the question and all four options.","error");return;
+ }
+ const button=document.getElementById("saveQuizQuestionButton");
+ button.disabled=true;
+ try{
+  const result=id
+   ?await db.from("quiz_questions").update(payload).eq("id",Number(id))
+   :await db.from("quiz_questions").insert(payload);
+  if(result.error)throw result.error;
+  quizMessage(id?"Question updated successfully.":"Question added successfully.","success");
+  resetQuizQuestion();
+  quizMessage(id?"Question updated successfully.":"Question added successfully.","success");
+  await loadAdminQuizQuestions();
+ }catch(error){quizMessage("Save failed: "+error.message,"error");}
+ finally{button.disabled=false;}
+}
+async function toggleQuizQuestion(id,active){
+ const result=await db.from("quiz_questions").update({active,updated_at:new Date().toISOString()}).eq("id",id);
+ if(result.error){alert("Update failed: "+result.error.message);return;}
+ await loadAdminQuizQuestions();
+}
+async function deleteQuizQuestion(id){
+ if(!confirm("Delete this quiz question permanently?"))return;
+ const result=await db.from("quiz_questions").delete().eq("id",id);
+ if(result.error){alert("Delete failed: "+result.error.message);return;}
+ await loadAdminQuizQuestions();
 }
 
 /* =========================================
