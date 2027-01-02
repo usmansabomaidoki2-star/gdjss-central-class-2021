@@ -130,7 +130,7 @@ function nextQuestion(){if(index<questions.length-1){index++;showQuestion();}els
 async function submitChallenge(){
  stopTimer();$("questionScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");$("resultTitle").textContent="Submitting your official result...";$("finalScore").textContent="...";
  $("saveMessage").textContent="Your answers are being checked by the server. Please do not close this page.";
- if(firstAnswerPromise){const first=await firstAnswerPromise;if(first.error)throw first.error;}
+ if(firstAnswerPromise){const first=await firstAnswerPromise;if(first.error){$("resultTitle").textContent="Unable to record first-answer time";$("finalScore").textContent="—";$("resultMessage").textContent=first.error.message;$("saveMessage").textContent="Your result was not submitted. Please contact the administrator.";return;}}
  const result=await db.rpc("submit_weekly_quiz",{p_answers:answers});
  if(result.error){$("resultTitle").textContent="Result not saved";$("finalScore").textContent="—";$("resultMessage").textContent=result.error.message;$("saveMessage").textContent="Please contact the class administrator if you believe this is a mistake.";return;}
  $("resultTitle").textContent="Challenge completed!";$("finalScore").textContent=result.data.score+" / "+result.data.total;
