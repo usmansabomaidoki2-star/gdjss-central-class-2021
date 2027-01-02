@@ -77,6 +77,7 @@ async function refreshState(){
  if(result.error){showGate("Membership verification failed",result.error.message,false,false);return;}
  const state=result.data;
  if(state.already_played){showGate("You have completed this week’s challenge","Your saved score is "+state.previous_score+" / "+state.previous_total+". You can play again when next week’s challenge opens.",false,false);return;}
+ if(state.already_started){showGate("You have already started this week’s challenge","Your first answer has been recorded. To protect the weekly one-attempt rule, this challenge cannot be restarted after refreshing or leaving the page. Your score can only be submitted from the original active session.",false,false);return;}
  if(!state.is_open){showGate("Challenge is currently closed","The weekly challenge opens every Sunday from 8:30 PM to 9:00 PM Nigeria time. Please return during the challenge window.",false,false);return;}
  questions=state.questions||[];
  if(state.questions_ready===false){showGate("Fresh questions are needed","This week needs "+Number(state.questions_needed||0)+" more fresh active question(s). The administrator must add new questions before the challenge can open.",false,false);return;}
