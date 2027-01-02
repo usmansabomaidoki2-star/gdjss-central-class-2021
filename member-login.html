@@ -332,7 +332,10 @@ document.getElementById("createForm").addEventListener(
                 error
             } = await db.auth.signUp({
                 email: email,
-                password: password
+                password: password,
+                options: {
+                    emailRedirectTo: "https://usmansabomaidoki2-star.github.io/gdjss-central-class-2021/member-login.html"
+                }
             });
 
             if (error) {
